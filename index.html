@@ -213,6 +213,8 @@ aside h2 { font-family: var(--display); font-weight: 600; font-size: 19px; margi
 .cphead > span + span { border-left: 1px dashed var(--line); }
 .oerow .x, .cprow .x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 20px; height: 44px; }
 .tc .chks { display: flex; flex-wrap: wrap; }
+.fonw { display: grid; grid-template-columns: minmax(0, 1fr) minmax(96px, auto) 40px; align-items: center; }
+.fonw > input[type="time"] { border-left: 1px dashed var(--line); }
 .pair > .prov, .lxrow > .prov { grid-column: 1 / 3 !important; }
 .pair > .lxd, .lxrow > .lxd { grid-column: 3 / 5; border: 0; border-left: 1px dashed var(--line); border-top: 1px dashed var(--line); background: #fff; color: #231f20; font: inherit; min-height: 44px; padding: 0 10px; border-radius: 0; }
 .lxd.pick { background: #fff7e0; }
@@ -669,7 +671,12 @@ function buildRows() {
       lab2.append(cb, document.createTextNode(f.check));
       const chks = document.createElement("div"); chks.className = "chks"; chks.appendChild(lab2);
       if (f.check2) { const lab3 = document.createElement("label"); lab3.className = "chk"; const cb2 = document.createElement("input"); cb2.type = "checkbox"; cb2.id = id + "_chk2"; cb2.addEventListener("change", onEdit); lab3.append(cb2, document.createTextNode(f.check2)); chks.appendChild(lab3); }
-      el.append(t, chks);
+      if (f.k === "fonogramma") {
+        const w = document.createElement("div"); w.className = "fonw";
+        const o = document.createElement("input"); o.type = "time"; o.id = id + "_ora"; o.setAttribute("aria-label", "Ora del fonogramma"); o.addEventListener("input", onEdit);
+        const nb = nowBtn(o); nb.textContent = "⏱"; nb.classList.add("ico");
+        t.replaceWith(w); w.append(t, o, nb); el.append(w, chks);
+      } else el.append(t, chks);
     } else if (f.t === "multi") {
       el = document.createElement("div"); el.className = "carri"; el.id = id;
       const add = document.createElement("button"); add.type = "button"; add.className = "add"; add.textContent = f.add;
@@ -870,7 +877,7 @@ function readForm() {
     if (f.t === "choice") v[f.k] = el.value === "__altro" ? ($("#f_" + f.k + "_altro").value.trim() || "Altro") : el.value;
     else if (f.t === "yesno" && f.k === "deviazioni") { v.deviazioni_sn = $("#f_deviazioni_yn").dataset.v || ""; const L = v.deviazioni_sn === "SI" ? readDev() : []; v.dev_list = L; v.deviazioni = L.map(fraseDev).join("\n"); }
     else if (f.t === "yesno") { v[f.k + "_sn"] = $("#f_" + f.k + "_yn").dataset.v || ""; v[f.k] = el.value.trim(); }
-    else if (f.t === "textcheck") { v[f.k] = el.value.trim(); v[f.k + "_chk"] = $("#f_" + f.k + "_chk").checked; if (f.check2) v[f.k + "_chk2"] = $("#f_" + f.k + "_chk2").checked; }
+    else if (f.t === "textcheck") { v[f.k] = el.value.trim(); v[f.k + "_chk"] = $("#f_" + f.k + "_chk").checked; if (f.check2) v[f.k + "_chk2"] = $("#f_" + f.k + "_chk2").checked; const o = $("#f_" + f.k + "_ora"); if (o) v[f.k + "_ora"] = o.value; }
     else if (f.t === "oe") {
       v.oe = $("#f_oe").value.trim(); v.matricola = $("#f_matricola").value.trim();
       v.oe_extra = [...document.querySelectorAll("#oeExtra .oerow")].map((r) => ({ oe: r.querySelector(".oen").value.trim(), matricola: r.querySelector(".oem").value.trim() })).filter((x) => x.oe || x.matricola);
@@ -917,7 +924,7 @@ function fillForm(rec) {
       L.forEach((d) => addDev(d));
       setYN(f.k, c[f.k + "_sn"] || (val ? "SI" : ""));
     } else if (f.t === "yesno") { el.value = val; setYN(f.k, c[f.k + "_sn"] || (val ? "SI" : "")); }
-    else if (f.t === "textcheck") { el.value = val; $("#f_" + f.k + "_chk").checked = !!c[f.k + "_chk"]; if (f.check2) $("#f_" + f.k + "_chk2").checked = !!c[f.k + "_chk2"]; }
+    else if (f.t === "textcheck") { el.value = val; $("#f_" + f.k + "_chk").checked = !!c[f.k + "_chk"]; if (f.check2) $("#f_" + f.k + "_chk2").checked = !!c[f.k + "_chk2"]; const o = $("#f_" + f.k + "_ora"); if (o) o.value = c[f.k + "_ora"] || ""; }
     else if (f.t === "oe") {
       $("#f_oe").value = c.oe || ""; $("#f_matricola").value = c.matricola || "";
       $("#oeExtra").innerHTML = ""; for (const x of c.oe_extra || []) addOE(x);
@@ -949,7 +956,7 @@ function disp(rec, f) {
   const v = rec.campi[f.k] || "";
   if (f.t === "yesno") { const sn = rec.campi[f.k + "_sn"] || ""; return [sn, v].filter(Boolean).join("\n"); }
   if (f.k === "tipo_evento" && rec.campi.deviazioni_sn === "SI") return [v, "con deviazione"].filter(Boolean).join(" – ");
-  if (f.t === "textcheck") return [v, rec.campi[f.k + "_chk"] && f.check, f.check2 && rec.campi[f.k + "_chk2"] && f.check2].filter(Boolean).join(" – ");
+  if (f.t === "textcheck") return [[v, rec.campi[f.k + "_ora"] && "ore " + rec.campi[f.k + "_ora"]].filter(Boolean).join(" "), rec.campi[f.k + "_chk"] && f.check, f.check2 && rec.campi[f.k + "_chk2"] && f.check2].filter(Boolean).join(" – ");
   if (f.t === "oe") return tuttiOE(rec.campi).map(oeTxt).filter(Boolean).join("\n");
   if (f.t === "corse") return (rec.campi.corse_list && rec.campi.corse_list.length) ? rec.campi.corse_list.map(fraseCorse).filter(Boolean).join("\n") : v;
   if (f.t === "multi") {
@@ -1977,14 +1984,24 @@ function updFonoBtn() { const b = $("#fonoBtn"); if (!b) return; const c = readF
 /* ---------- diario del turno ---------- */
 const TUR_K = "rde_turno_v1";
 function turno() { return LS.get(TUR_K, { attivo: false, voci: [], storico: [] }); }
-function addTurno(tipo, testo, sub) { const T = turno(); if (!T.attivo) return; T.voci.push({ t: tipo, ora: oraAdesso(), testo, sub: sub || "" }); LS.set(TUR_K, T); }
+function addTurno(tipo, testo, sub, key, ora, soloAgg) {
+  const T = turno(); if (!T.attivo) return;
+  const v = key ? T.voci.find((x) => x.k === key) : null;
+  if (v) { if (v.testo === testo && v.sub === (sub || "") && (!ora || v.ora === ora)) return; v.testo = testo; v.sub = sub || ""; if (ora) v.ora = ora; }
+  else if (soloAgg) return;
+  else T.voci.push({ t: tipo, ora: ora || oraAdesso(), testo, sub: sub || "", ...(key ? { k: key } : {}) });
+  T.voci.sort((a, b) => (a.t === "st" && a.testo === "Inizio turno" ? -1 : b.t === "st" && b.testo === "Inizio turno" ? 1 : 0) || String(a.ora).localeCompare(String(b.ora)));
+  LS.set(TUR_K, T);
+}
 function updTurnoBadge() { const b = $("#turnoBadge"); if (b) b.hidden = !turno().attivo; }
 function riepTurno() {
   const T = turno(); if (!T.voci.length) return "Nessuna voce nel diario del turno.";
-  const ev = T.voci.filter((v) => v.t === "ev").length, fo = T.voci.filter((v) => v.t === "fo").map((v) => v.testo.replace("Fonogramma ", ""));
-  return "Turno del " + itDate(T.data || todayISO()) + (T.nome ? " – " + T.nome : "") + ", settore " + (getProfile().settore || "Nord") + "\n" +
-    T.voci.map((v) => v.ora + "  " + v.testo + (v.sub && v.t !== "no" ? " (" + v.sub + ")" : "")).join("\n") +
-    "\n\nEventi: " + ev + (fo.length ? " · Fonogrammi: " + fo.join(", ") : "");
+  // voci vecchie senza chiave: dello stesso fonogramma scritto a più riprese tiene solo l'ultima
+  const voci = T.voci.filter((v, i, a) => !(v.t === "fo" && !v.k && a.slice(i + 1).some((w) => w.t === "fo" && !w.k && w.sub === v.sub && w.ora === v.ora)));
+  const ev = voci.filter((v) => v.t === "ev").length, fo = [...new Set(voci.filter((v) => v.t === "fo").map((v) => v.testo.replace(/^Fonogramma\s*/, "").split(/\s/)[0]))];
+  return "Turno del " + itDate(T.data || todayISO()) + (T.nome ? " · " + T.nome : "") + " · settore " + (getProfile().settore || "Nord") + "\n\n" +
+    voci.map((v) => v.ora + "  " + v.testo + (v.sub && v.t !== "no" && !(v.t === "st" && v.testo === "Inizio turno") ? " – " + v.sub : "")).join("\n") +
+    "\n\nEventi: " + ev + " · Fonogrammi: " + (fo.length ? fo.join(", ") : "nessuno");
 }
 /* ---------- elenco turni per «Inizia turno» ---------- */
 const TURNI_LISTA = [   // [nome, inizio] — durata 6h30; null = orario libero
@@ -2277,9 +2294,15 @@ function enhance3() {
   dr.appendChild(db2);
   $("#devPick").addEventListener("click", () => { $("#qd").value = readForm().campi.linea || ""; vai("dev"); });
   // Fonogramma: assegna il prossimo numero
-  $("#f_fonogramma").placeholder = "Numero comunicato dal fonogrammista (es. 47A)";
+  $("#f_fonogramma").placeholder = "Numero (es. 47A)";
   $("#f_fonogramma").autocapitalize = "characters";
-  $("#f_fonogramma").addEventListener("blur", () => { const el = $("#f_fonogramma"), v = el.value.trim().toUpperCase().replace(/\s+/g, ""); if (v !== el.value) { el.value = v; onEdit(); } });
+  $("#f_fonogramma").addEventListener("blur", () => {
+    const el = $("#f_fonogramma"), o = $("#f_fonogramma_ora"); let v = el.value.trim();
+    const m = v.match(/(\d{1,2})[:.](\d{2})/);
+    if (m && o) { if (!o.value) o.value = m[1].padStart(2, "0") + ":" + m[2]; v = v.replace(m[0], ""); }
+    v = v.toUpperCase().replace(/\s+/g, "").replace(/^N[°.]?/, "");
+    if (v !== el.value) { el.value = v; onEdit(); }
+  });
 }
 /* linee interessate: l'app aggiunge da sola le linee deviate (e toglie quelle che aveva messo lei) */
 function lineeDeviate() {
@@ -2317,9 +2340,13 @@ save = async function (manual) {
   if (current) {
     const c = before.campi;
     if (c.deviazioni_sn === "SI") for (const d of c.dev_list || []) if (String(d.percorso || "").trim().length > 15) salvaDeviazione(d.linea || c.linea, luogoPulito(c).split(",")[0], d.percorso, current, before.data);
-    const prevF = (fonoVisti[current] || ""), nowF = String(c.fonogramma || "").trim().toUpperCase();
-    if (nowF && nowF !== prevF) { fonoVisti[current] = nowF; LS.set("rde_fono_visti", fonoVisti); addTurno("fo", "Fonogramma " + nowF, [c.tipo_evento, c.linea && "linea " + c.linea].filter(Boolean).join(" · ")); }
-    if (wasNew && !isBlank(before)) addTurno("ev", [c.tipo_evento || "Evento", c.vettura && "vett. " + c.vettura, c.linea && "linea " + c.linea].filter(Boolean).join(" – "), [luogoPulito(c).split(",")[0], c.progressivo].filter(Boolean).join(" · "));
+    const nowF = String(c.fonogramma || "").trim().toUpperCase(), linee = tutteLinee(c).map((x) => x.linea).filter(Boolean);
+    const cosa = [c.tipo_evento, linee.length ? (linee.length > 1 ? "linee " : "linea ") + linee.join(", ") : ""].filter(Boolean).join(", ");
+    if (nowF) { fonoVisti[current] = nowF; LS.set("rde_fono_visti", fonoVisti); addTurno("fo", "Fonogramma " + nowF, cosa, "fo:" + current, c.fonogramma_ora || ""); }
+    if (!isBlank(before)) {
+      const vett = tutteLinee(c).map((x) => x.vettura).filter(Boolean);
+      addTurno("ev", "Evento: " + [c.tipo_evento || "da completare", linee.length && (linee.length > 1 ? "linee " : "linea ") + linee.join(", "), vett.length && (vett.length > 1 ? "vett. " : "vett. ") + vett.join(", ")].filter(Boolean).join(" – "), [luogoPulito(c).split(",")[0], c.progressivo].filter(Boolean).join(" · "), "ev:" + current, c.ora_evento || "", !wasNew);
+    }
   }
   return res;
 };
