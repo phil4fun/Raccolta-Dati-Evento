@@ -200,6 +200,34 @@ aside h2 { font-family: var(--display); font-weight: 600; font-size: 19px; margi
 .lx:empty { display: none; }
 #row_linea_orario > .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; }
 .lxrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px !important; border-bottom: 1px dashed var(--line); align-items: center; }
+#row_linea_orario > .pair, .lxrow { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 1fr) 40px !important; }
+.pair > .lxv, .lxrow > .lxv { border-left: 1px dashed var(--line); }
+.pair > .prov, .lxrow > .prov { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px dashed var(--line); }
+.oebox, .cpbox { display: grid; }
+.oerow { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 40px !important; border-bottom: 1px dashed var(--line); align-items: center; }
+.oerow > .oem { border-left: 1px dashed var(--line); }
+.cprow { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.75fr) minmax(0, 0.75fr) 40px; border-bottom: 1px dashed var(--line); align-items: center; }
+.cprow > input + input { border-left: 1px dashed var(--line); }
+.cphead { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.75fr) minmax(0, 0.75fr) 40px; border-bottom: 1px dashed var(--line); font-size: 12px; color: var(--muted); font-weight: 600; min-height: 0 !important; }
+.cphead > span { padding: 6px 12px 4px; }
+.cphead > span + span { border-left: 1px dashed var(--line); }
+.oerow .x, .cprow .x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 20px; height: 44px; }
+.tc .chks { display: flex; flex-wrap: wrap; }
+.pair > .prov, .lxrow > .prov { grid-column: 1 / 3 !important; }
+.pair > .lxd, .lxrow > .lxd { grid-column: 3 / 5; border: 0; border-left: 1px dashed var(--line); border-top: 1px dashed var(--line); background: #fff; color: #231f20; font: inherit; min-height: 44px; padding: 0 10px; border-radius: 0; }
+.lxd.pick { background: #fff7e0; }
+.devlist { display: grid; }
+.dvrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; border-top: 1px dashed var(--line); align-items: center; }
+.dvrow > .dvl { grid-column: 1 / 3; }
+.dvrow > .dvt { display: flex; align-items: center; gap: 6px; padding: 0 0 0 12px; border-top: 1px dashed var(--line); min-width: 0; }
+.dvrow > .dvt:nth-of-type(2) { grid-column: 2 / 4; border-left: 1px dashed var(--line); }
+.dvrow > .dvt span { font-size: 13px; color: var(--muted); }
+.dvrow > .dvt input { min-width: 0; flex: 1; }
+.dvrow > .dvp { grid-column: 1 / -1; border-top: 1px dashed var(--line); min-height: 70px; resize: vertical; }
+.dvrow .x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 20px; height: 44px; }
+.ddlist { display: grid; gap: 8px; max-height: 55vh; overflow: auto; margin: 10px 0; }
+.dditem { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: #231f20; font: inherit; cursor: pointer; }
+.dditem b { color: var(--accent); font-size: 14px; } .dditem span { font-size: 12.5px; color: var(--muted); }
 .lxrow .x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 20px; height: 44px; }
 .addl { justify-self: start; margin: 6px 12px 8px; border: 1px dashed var(--accent); background: transparent; color: var(--accent); border-radius: 8px; padding: 6px 12px; min-height: 36px; cursor: pointer; font-size: 13.5px; font-weight: 700; }
 @media (max-width: 600px) { .row > .lxwrap { grid-column: 1; } }
@@ -471,7 +499,7 @@ aside h2 { font-family: var(--display); font-weight: 600; font-size: 19px; margi
       <input type="search" id="q" placeholder="Cerca per tipo, vettura, linea, matricola…" aria-label="Cerca nell’archivio">
     </div>
     <ul class="list" id="list"></ul>
-    <div class="arch-foot"><button type="button" class="btn primary" id="bDriveAll">Invia tutte a Drive</button><button type="button" class="btn" id="bClear">Svuota archivio</button><span class="confirm" id="confirmClear"><span id="clearMsg"></span> <button type="button" class="btn" id="bClearYes">Sì, svuota</button><button type="button" class="btn" id="bClearNo">Annulla</button></span><span class="arch-tools"><button type="button" class="btn" id="bBackup">Backup</button><button type="button" class="btn" id="bRestore">Ripristina</button><input type="file" id="fRestore" accept=".json,application/json" hidden></span></div>
+    <div class="arch-foot"><button type="button" class="btn primary" id="bDriveAll">Invia tutte a Drive</button><button type="button" class="btn" id="bClear">Svuota archivio</button><span class="confirm" id="confirmClear"><span id="clearMsg"></span> <button type="button" class="btn" id="bClearYes">Sì, svuota</button><button type="button" class="btn" id="bClearNo">Annulla</button></span><span class="arch-tools"><button type="button" class="btn" id="bDaDrive">Correggi dal Drive</button><button type="button" class="btn" id="bBackup">Backup</button><button type="button" class="btn" id="bRestore">Ripristina</button><input type="file" id="fRestore" accept=".json,application/json" hidden></span></div>
   </aside>
 
   <p class="note">Le schede si salvano da sole mentre scrivi e restano su questo telefono, in questo browser, finché non le invii tu. Con «Invia a Drive» il PDF della scheda va nella cartella “Raccolta Dati Evento” del tuo Google Drive; «Svuota archivio» toglie dal telefono solo le schede già inviate e non più modificate. L’esportazione riproduce lo schema del modulo “Raccolta Dati Evento”.</p>
@@ -497,12 +525,8 @@ const FIELDS = [
   { k: "ora_evento", l: "Ora Evento", t: "time" },
   { k: "luogo_evento", l: "Luogo Evento", ph: "Via / piazza, civico o incrocio, direzione", gps: true },
   { k: "altezza_fermata", l: "Altezza fermata", ph: "Nome o codice della fermata" },
-  { k: "vettura", l: "Vettura" },
-  { k: "linea_orario", l: "Linea/Orario", tpl: "Linea/Orario/Deposito", t: "pair", a: { k: "linea", l: "Linea", options: "LINEE", upper: true }, b: { k: "orario", l: "Orario" }, legacy: "linea_orario_deposito" },
-  { k: "deposito", l: "Deposito", t: "choice", options: ["Acilia", "Grottarossa", "Magliana", "Montesacro", "Porta Maggiore", "Portonaccio", "Tor Pagnotta", "Tor Sapienza", "Tor Vergata"] },
-  { k: "proveniente", l: "Proveniente" },
-  { k: "oe", l: "Operatore d’Esercizio", tpl: "O.E." },
-  { k: "matricola", l: "Matricola" },
+  { k: "linea_orario", l: "Linea / Orario / Vettura", tpl: "Linea/Orario/Deposito", t: "pair", a: { k: "linea", l: "Linea", options: "LINEE", upper: true }, b: { k: "orario", l: "Orario" }, legacy: "linea_orario_deposito" },
+  { k: "oe", l: "Operatore d’Esercizio / Matricola", tpl: "O.E.", t: "oe" },
   /* 2. il terzo coinvolto */
   { k: "auto_privata", l: "Auto Privata coinvolta" },
   { k: "posizione", l: "Posizione" },
@@ -536,11 +560,11 @@ const FIELDS = [
   /* 5. effetti sul servizio */
   { k: "linee_interessate", l: "Linee interessate" },
   { k: "deviazioni", l: "Deviazioni", t: "yesno" },
-  { k: "corse_perse", l: "Corse perse" },
+  { k: "corse_perse", l: "Corse perse", t: "corse" },
   /* 6. racconto e chiusura */
   { k: "evento", l: "Evento", t: "area" },
   { k: "fine_evento", l: "Fine Evento/Deviazione" },
-  { k: "fonogramma", l: "Fonogramma", t: "textcheck", check: "Autorità Giudiziaria" },
+  { k: "fonogramma", l: "Fonogramma", t: "textcheck", check: "Autorità Giudiziaria", check2: "Relazione disciplinare" },
 ];
 const TALL = new Set(["deviazioni", "evento"]);
 const alpha = (list) => [...list].sort((x, y) => x.localeCompare(y, "it", { sensitivity: "base", numeric: true }));
@@ -551,6 +575,18 @@ const $ = (s) => document.querySelector(s);
 const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 /* orario della linea: un numero diventa ordinale (8 -> 8°) */
 const ordinale = (v) => { v = String(v || "").trim(); return /^\d+$/.test(v) ? v + "°" : v.replace(/^(\d+)\s*[°ºo]$/i, "$1°"); };
+/* più vetture, operatori e corse perse */
+const fraseCorse = (x) => { const t = String(x.turno || "").trim(), n = parseInt(x.perse, 10) || 0, l = parseInt(x.limitate, 10) || 0;
+  const lim = l ? "n. " + l + " " + (l === 1 ? "limitata" : "limitate") : "";
+  const s = n ? "perde n. " + n + " " + (n === 1 ? "corsa" : "corse") + (l ? " e " + lim : "") : (l ? "effettua " + lim : "");
+  return [t, s].filter(Boolean).join(" "); };
+const turnoOrd = (v) => { v = String(v || "").trim(); return /^[A-Za-z0-9]+\s*\/\s*\d+$/.test(v) ? v.replace(/\s*\/\s*/, "/") + "°" : v; };
+const lineaTxt = (x) => [[x.linea, ordinale(x.orario)].filter(Boolean).join(" / "), x.vettura && "vett. " + x.vettura, x.deposito && "dep. " + x.deposito, x.proveniente && "proveniente " + x.proveniente].filter(Boolean).join(" – ");
+const oeTxt = (x) => [x.oe, x.matricola && "matr. " + x.matricola].filter(Boolean).join(" – ");
+const DEP_LIST = ["Acilia", "Grottarossa", "Magliana", "Montesacro", "Porta Maggiore", "Portonaccio", "Tor Pagnotta", "Tor Sapienza", "Tor Vergata"];
+const tutteLinee = (c) => [{ linea: c.linea, orario: c.orario, vettura: c.vettura, proveniente: c.proveniente, deposito: c.deposito }, ...(c.linee_extra || [])].filter((x) => x.linea || x.orario || x.vettura || x.proveniente);
+const fraseDev = (d) => [[d.linea && "linea " + d.linea, d.dalle && "dalle " + d.dalle, d.alle && "alle " + d.alle].filter(Boolean).join(" "), d.percorso].filter(Boolean).join(" – ");
+const tuttiOE = (c) => [{ oe: c.oe, matricola: c.matricola }, ...(c.oe_extra || [])].filter((x) => x.oe || x.matricola);
 const itDate = (iso) => iso ? iso.split("-").reverse().join("/") : "";
 let db = null, downloads = null, records = [], current = null, dirty = false, saveTimer = null, saving = false;
 
@@ -606,15 +642,23 @@ function buildRows() {
       el = document.createElement("div"); el.className = "cell";
       const yn = document.createElement("div"); yn.className = "yn"; yn.setAttribute("role", "group"); yn.setAttribute("aria-label", f.l);
       const hint = document.createElement("span"); hint.className = "hint"; hint.textContent = "Scegli SI o NO per descrivere le deviazioni";
-      const ta = document.createElement("textarea"); ta.className = "devbox"; ta.id = id; ta.name = f.k; ta.hidden = true;
-      ta.placeholder = "Descrivi le deviazioni effettuate (linee, percorso alternativo, orari)…";
+      let ta;
+      if (f.k === "deviazioni") {
+        ta = document.createElement("div"); ta.className = "devlist"; ta.id = id; ta.hidden = true;
+        const add = document.createElement("button"); add.type = "button"; add.className = "addl"; add.textContent = "+ Aggiungi deviazione";
+        add.addEventListener("click", () => { addDev({}); const rs = ta.querySelectorAll(".dvrow"); rs[rs.length - 1].querySelector("input").focus(); onEdit(); });
+        ta.appendChild(add);
+      } else {
+        ta = document.createElement("textarea"); ta.className = "devbox"; ta.id = id; ta.name = f.k; ta.hidden = true;
+        ta.placeholder = "Descrivi le deviazioni effettuate (linee, percorso alternativo, orari)…";
+      }
       for (const v of ["SI", "NO"]) {
         const b = document.createElement("button"); b.type = "button"; b.textContent = v; b.dataset.v = v; b.id = id + "_" + v.toLowerCase(); b.setAttribute("aria-pressed", "false");
         b.addEventListener("click", () => { setYN(f.k, yn.dataset.v === v ? "" : v); onEdit(); if (!ta.hidden) ta.focus(); });
         yn.appendChild(b);
       }
       yn.appendChild(hint); yn.id = id + "_yn";
-      ta.addEventListener("input", onEdit);
+      if (ta.tagName === "TEXTAREA") ta.addEventListener("input", onEdit);
       el.append(yn, ta);
       lab.htmlFor = id + "_si";
     } else if (f.t === "textcheck") {
@@ -623,7 +667,9 @@ function buildRows() {
       const lab2 = document.createElement("label"); lab2.className = "chk";
       const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = id + "_chk"; cb.addEventListener("change", onEdit);
       lab2.append(cb, document.createTextNode(f.check));
-      el.append(t, lab2);
+      const chks = document.createElement("div"); chks.className = "chks"; chks.appendChild(lab2);
+      if (f.check2) { const lab3 = document.createElement("label"); lab3.className = "chk"; const cb2 = document.createElement("input"); cb2.type = "checkbox"; cb2.id = id + "_chk2"; cb2.addEventListener("change", onEdit); lab3.append(cb2, document.createTextNode(f.check2)); chks.appendChild(lab3); }
+      el.append(t, chks);
     } else if (f.t === "multi") {
       el = document.createElement("div"); el.className = "carri"; el.id = id;
       const add = document.createElement("button"); add.type = "button"; add.className = "add"; add.textContent = f.add;
@@ -647,6 +693,28 @@ function buildRows() {
       right.addEventListener("input", onEdit);
       if (B.k === "orario") { right.inputMode = "numeric"; right.addEventListener("blur", () => { const o = ordinale(right.value); if (o !== right.value) { right.value = o; onEdit(); } }); }
       el.append(left, right);
+      if (f.k === "linea_orario") {
+        const vt = document.createElement("input"); vt.type = "text"; vt.id = "f_vettura"; vt.className = "lxv"; vt.placeholder = "Vettura"; vt.inputMode = "numeric"; vt.setAttribute("aria-label", "Vettura"); vt.addEventListener("input", onEdit);
+        const pv = document.createElement("input"); pv.type = "text"; pv.id = "f_proveniente"; pv.className = "prov"; pv.placeholder = "Proveniente da…"; pv.setAttribute("aria-label", "Proveniente"); pv.addEventListener("input", onEdit);
+        const dp = mkDep(); dp.id = "f_deposito";
+        el.append(vt, document.createElement("span"), pv, dp);
+      }
+    } else if (f.t === "oe") {
+      el = document.createElement("div"); el.className = "oebox";
+      const r0 = document.createElement("div"); r0.className = "pair oerow";
+      const a = document.createElement("input"); a.type = "text"; a.id = id; a.className = "oen"; a.placeholder = "Cognome e nome"; a.setAttribute("aria-label", "Operatore d’esercizio"); a.addEventListener("input", onEdit);
+      const m = document.createElement("input"); m.type = "text"; m.id = "f_matricola"; m.className = "oem"; m.placeholder = "Matricola"; m.inputMode = "numeric"; m.setAttribute("aria-label", "Matricola"); m.addEventListener("input", onEdit);
+      r0.append(a, m, document.createElement("span"));
+      const ex = document.createElement("div"); ex.id = "oeExtra";
+      const add = document.createElement("button"); add.type = "button"; add.className = "addl"; add.textContent = "+ Aggiungi operatore";
+      add.addEventListener("click", () => { addOE({}); ex.lastElementChild.querySelector("input").focus(); onEdit(); });
+      el.append(r0, ex, add);
+    } else if (f.t === "corse") {
+      el = document.createElement("div"); el.className = "cpbox"; el.id = id;
+      const hd = document.createElement("div"); hd.className = "cphead"; hd.innerHTML = "<span>Turno macchina</span><span>Perse</span><span>Limitate</span><span></span>"; el.appendChild(hd);
+      const add = document.createElement("button"); add.type = "button"; add.className = "addl"; add.textContent = "+ Aggiungi vettura";
+      add.addEventListener("click", () => { addCorsa(el, {}); const rs = el.querySelectorAll(".cprow"); rs[rs.length - 1].querySelector("input").focus(); onEdit(); });
+      el.appendChild(add); lab.htmlFor = "";
     } else {
       if (f.t === "area") { el = document.createElement("textarea"); }
       else { el = document.createElement("input"); el.type = f.t === "time" ? "time" : "text"; if (f.ph) el.placeholder = f.ph; }
@@ -663,6 +731,62 @@ function buildRows() {
     row.append(lab, el); box.appendChild(row);
   }
   $("#f_data").addEventListener("input", onEdit);
+}
+/* deposito di ogni linea: proposto dall'elenco, correggibile (la correzione viene ricordata) */
+function mkDep() {
+  const sel = document.createElement("select"); sel.className = "lxd"; sel.setAttribute("aria-label", "Deposito");
+  sel.appendChild(new Option("— deposito —", "")); for (const d of DEP_LIST) sel.appendChild(new Option(d, d));
+  sel.addEventListener("change", () => {
+    sel.dataset.auto = ""; sel.classList.remove("pick");
+    const sg = sel.dataset.sugg, ln = sel.dataset.linea;
+    if (sg && sel.value && sel.value !== sg && ln && typeof saveDepFix === "function") { saveDepFix(ln, sel.value); sel.dataset.sugg = sel.value; toast("Deposito corretto: per la linea " + ln + " d’ora in poi proporrò " + sel.value + "."); }
+    onEdit();
+  });
+  return sel;
+}
+function depAuto(linea, sel) {
+  linea = String(linea || "").trim().toUpperCase();
+  const fix = (typeof depFix === "function" ? depFix() : {})[linea], list = linea ? (fix ? [fix] : (DEPOSITI[linea] || [])) : [];
+  const cur = sel.value, auto = sel.dataset.auto;
+  sel.innerHTML = ""; sel.appendChild(new Option(list.length > 1 ? "Deposito?" : "— deposito —", ""));
+  for (const d of [...list, ...DEP_LIST.filter((d) => !list.includes(d))]) sel.appendChild(new Option(d, d));
+  sel.dataset.linea = linea; sel.dataset.sugg = list.length === 1 ? list[0] : "";
+  if (list.length === 1 && (!cur || auto)) { sel.value = list[0]; sel.dataset.auto = "1"; }
+  else if (list.length !== 1 && auto) { sel.value = ""; sel.dataset.auto = ""; }
+  else { if (cur && !DEP_LIST.includes(cur)) sel.appendChild(new Option(cur, cur)); sel.value = cur; }
+  sel.classList.toggle("pick", list.length > 1 && !sel.value);
+  return sel.value !== cur;
+}
+/* operatori in più: nome e matricola, cercati nella rubrica agenti */
+function addOE(x) {
+  const r = document.createElement("div"); r.className = "pair oerow";
+  const a = document.createElement("input"); a.type = "text"; a.className = "oen"; a.placeholder = "Cognome e nome"; a.value = x.oe || ""; a.setAttribute("aria-label", "Altro operatore d’esercizio"); a.setAttribute("list", "dl_oe");
+  const m = document.createElement("input"); m.type = "text"; m.className = "oem"; m.placeholder = "Matricola"; m.inputMode = "numeric"; m.value = x.matricola || ""; m.setAttribute("aria-label", "Matricola");
+  const cerca = () => {
+    let A = []; try { A = JSON.parse(localStorage.getItem("rde_agenti_v1") || "[]"); } catch {}
+    const v = a.value.trim().toLowerCase(), mm = m.value.trim(); if (!A.length) return;
+    const nm = (g) => (String(g.c || "") + " " + String(g.n || "")).trim();
+    const g = A.find((g) => mm && g.m === mm) || A.find((g) => v && (nm(g).toLowerCase() === v || (String(g.n || "") + " " + String(g.c || "")).toLowerCase() === v || (typeof agName === "function" && agName(g).toLowerCase() === v)));
+    if (!g) return;
+    if (!m.value.trim()) m.value = g.m || "";
+    if (!a.value.trim()) a.value = typeof agName === "function" ? agName(g) : nm(g);
+  };
+  for (const i of [a, m]) { i.addEventListener("input", () => { cerca(); onEdit(); }); i.addEventListener("change", () => { cerca(); onEdit(); }); }
+  const del = document.createElement("button"); del.type = "button"; del.className = "x"; del.textContent = "×"; del.title = "Togli questo operatore"; del.setAttribute("aria-label", "Togli questo operatore");
+  del.addEventListener("click", () => { r.remove(); onEdit(); });
+  r.append(a, m, del); $("#oeExtra").appendChild(r);
+}
+/* corse perse: una riga per vettura (turno macchina, corse perse, limitate) */
+function addCorsa(box, x) {
+  const r = document.createElement("div"); r.className = "cprow";
+  const t = document.createElement("input"); t.type = "text"; t.className = "cpt"; t.placeholder = "Turno (es. 90/2°)"; t.value = x.turno || ""; t.setAttribute("aria-label", "Turno macchina");
+  t.addEventListener("blur", () => { const o = turnoOrd(t.value); if (o !== t.value) { t.value = o; onEdit(); } });
+  const n = document.createElement("input"); n.type = "text"; n.className = "cpn"; n.inputMode = "numeric"; n.placeholder = "Perse"; n.value = x.perse || ""; n.setAttribute("aria-label", "Corse perse");
+  const l = document.createElement("input"); l.type = "text"; l.className = "cpl"; l.inputMode = "numeric"; l.placeholder = "Limitate"; l.value = x.limitate || ""; l.setAttribute("aria-label", "Corse limitate");
+  for (const i of [t, n, l]) i.addEventListener("input", onEdit);
+  const del = document.createElement("button"); del.type = "button"; del.className = "x"; del.textContent = "×"; del.title = "Togli questa riga"; del.setAttribute("aria-label", "Togli questa riga");
+  del.addEventListener("click", () => { r.remove(); if (!box.querySelector(".cprow")) addCorsa(box, {}); onEdit(); });
+  r.append(t, n, l, del); box.insertBefore(r, box.querySelector(".addl"));
 }
 /* repeatable rows (tow trucks, ambulances): one row per vehicle, columns from the field definition */
 function addRow(f, box, c) {
@@ -706,19 +830,55 @@ function addRow(f, box, c) {
   row.style.gridTemplateColumns = tpl.join(" ");
   box.insertBefore(row, box.querySelector(".add"));
 }
+/* una deviazione: linea, orari e percorso */
+function addDev(x) {
+  const box = $("#f_deviazioni"), r = document.createElement("div"); r.className = "dvrow";
+  const ln = document.createElement("input"); ln.type = "text"; ln.className = "dvl"; ln.placeholder = "Linea deviata"; ln.autocapitalize = "characters"; ln.value = x.linea || ""; ln.setAttribute("list", "dl_devlinee"); ln.setAttribute("aria-label", "Linea deviata");
+  const del = document.createElement("button"); del.type = "button"; del.className = "x"; del.textContent = "×"; del.title = "Togli questa deviazione"; del.setAttribute("aria-label", "Togli questa deviazione");
+  const ora = (cls, pre, val) => { const w = document.createElement("div"); w.className = "dvt"; const sp = document.createElement("span"); sp.textContent = pre; const i = document.createElement("input"); i.type = "time"; i.className = cls; i.value = val || ""; i.setAttribute("aria-label", pre); i.addEventListener("input", onEdit); w.append(sp, i); return w; };
+  const pc = document.createElement("textarea"); pc.className = "dvp"; pc.placeholder = "Percorso della deviazione (vie, fermate saltate)…"; pc.value = x.percorso || ""; pc.setAttribute("aria-label", "Percorso della deviazione");
+  for (const i of [ln, pc]) i.addEventListener("input", onEdit);
+  ln.addEventListener("blur", () => { const u = ln.value.trim().toUpperCase(); if (u !== ln.value) { ln.value = u; onEdit(); } });
+  del.addEventListener("click", () => { r.remove(); if (!box.querySelector(".dvrow")) addDev({}); onEdit(); });
+  r.append(ln, del, ora("dva", "dalle", x.dalle), ora("dvb", "alle", x.alle), pc);
+  box.insertBefore(r, box.querySelector(".addl"));
+  return r;
+}
+function readDev() {
+  return [...document.querySelectorAll("#f_deviazioni .dvrow")].map((r) => ({ linea: r.querySelector(".dvl").value.trim().toUpperCase(), dalle: r.querySelector(".dva").value, alle: r.querySelector(".dvb").value, percorso: r.querySelector(".dvp").value.trim() })).filter((d) => d.linea || d.dalle || d.alle || d.percorso);
+}
+/* dall'archivio deviazioni: riempie la prima riga vuota o ne aggiunge una */
+function usaDeviazione(linea, percorso) {
+  setYN("deviazioni", "SI");
+  let r = [...document.querySelectorAll("#f_deviazioni .dvrow")].find((x) => !x.querySelector(".dvp").value.trim());
+  if (!r) r = addDev({});
+  if (!r.querySelector(".dvl").value.trim()) r.querySelector(".dvl").value = String(linea || "").toUpperCase();
+  r.querySelector(".dvp").value = percorso || "";
+  onEdit();
+}
 function setYN(k, v) {
   const yn = $("#f_" + k + "_yn"); yn.dataset.v = v || "";
   yn.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
   yn.querySelector(".hint").hidden = !!v;
   $("#f_" + k).hidden = !v;
+  if (k === "deviazioni" && v === "SI" && !document.querySelector("#f_deviazioni .dvrow")) addDev({ linea: (typeof lineaCorrente === "function" && lineaCorrente()) || "" });
 }
 function readForm() {
   const v = {};
   for (const f of FIELDS) {
     const el = $("#f_" + f.k);
     if (f.t === "choice") v[f.k] = el.value === "__altro" ? ($("#f_" + f.k + "_altro").value.trim() || "Altro") : el.value;
+    else if (f.t === "yesno" && f.k === "deviazioni") { v.deviazioni_sn = $("#f_deviazioni_yn").dataset.v || ""; const L = v.deviazioni_sn === "SI" ? readDev() : []; v.dev_list = L; v.deviazioni = L.map(fraseDev).join("\n"); }
     else if (f.t === "yesno") { v[f.k + "_sn"] = $("#f_" + f.k + "_yn").dataset.v || ""; v[f.k] = el.value.trim(); }
-    else if (f.t === "textcheck") { v[f.k] = el.value.trim(); v[f.k + "_chk"] = $("#f_" + f.k + "_chk").checked; }
+    else if (f.t === "textcheck") { v[f.k] = el.value.trim(); v[f.k + "_chk"] = $("#f_" + f.k + "_chk").checked; if (f.check2) v[f.k + "_chk2"] = $("#f_" + f.k + "_chk2").checked; }
+    else if (f.t === "oe") {
+      v.oe = $("#f_oe").value.trim(); v.matricola = $("#f_matricola").value.trim();
+      v.oe_extra = [...document.querySelectorAll("#oeExtra .oerow")].map((r) => ({ oe: r.querySelector(".oen").value.trim(), matricola: r.querySelector(".oem").value.trim() })).filter((x) => x.oe || x.matricola);
+    }
+    else if (f.t === "corse") {
+      const L = [...el.querySelectorAll(".cprow")].map((r) => ({ turno: turnoOrd(r.querySelector(".cpt").value), perse: r.querySelector(".cpn").value.trim(), limitate: r.querySelector(".cpl").value.trim() })).filter((x) => x.turno || x.perse || x.limitate);
+      v.corse_list = L; v.corse_perse = L.map(fraseCorse).filter(Boolean).join("\n");
+    }
     else if (f.t === "multi") {
       v[f.store] = [...el.querySelectorAll(".carro")].map((r) => {
         const o = {};
@@ -736,6 +896,7 @@ function readForm() {
       const typed = $("#f_" + f.k + "_altro").value.trim();
       v[f.a.k] = el.value === "__altro" ? (f.a.upper ? typed.toUpperCase() : typed) : el.value;
       v[f.b.k] = f.b.k === "orario" ? ordinale($("#f_" + f.k + "_b").value) : $("#f_" + f.k + "_b").value.trim();
+      if (f.k === "linea_orario") { v.vettura = $("#f_vettura").value.trim(); v.proveniente = $("#f_proveniente").value.trim(); v.deposito = $("#f_deposito").value; }
     }
     else v[f.k] = el.value.trim();
   }
@@ -750,8 +911,23 @@ function fillForm(rec) {
       const other = $("#f_" + f.k + "_altro");
       if (!val || f.options.includes(val)) { el.value = val; other.value = ""; other.hidden = true; }
       else { el.value = "__altro"; other.value = val === "Altro" ? "" : val; other.hidden = false; }
+    } else if (f.t === "yesno" && f.k === "deviazioni") {
+      el.querySelectorAll(".dvrow").forEach((r) => r.remove());
+      const L = (c.dev_list && c.dev_list.length) ? c.dev_list : (val ? [{ linea: c.linea || "", percorso: val }] : []);
+      L.forEach((d) => addDev(d));
+      setYN(f.k, c[f.k + "_sn"] || (val ? "SI" : ""));
     } else if (f.t === "yesno") { el.value = val; setYN(f.k, c[f.k + "_sn"] || (val ? "SI" : "")); }
-    else if (f.t === "textcheck") { el.value = val; $("#f_" + f.k + "_chk").checked = !!c[f.k + "_chk"]; }
+    else if (f.t === "textcheck") { el.value = val; $("#f_" + f.k + "_chk").checked = !!c[f.k + "_chk"]; if (f.check2) $("#f_" + f.k + "_chk2").checked = !!c[f.k + "_chk2"]; }
+    else if (f.t === "oe") {
+      $("#f_oe").value = c.oe || ""; $("#f_matricola").value = c.matricola || "";
+      $("#oeExtra").innerHTML = ""; for (const x of c.oe_extra || []) addOE(x);
+    }
+    else if (f.t === "corse") {
+      el.querySelectorAll(".cprow").forEach((r) => r.remove());
+      const old = String(c.corse_perse || "").trim();
+      const list = (c.corse_list && c.corse_list.length) ? c.corse_list : old ? [/^\d+$/.test(old) ? { perse: old } : { turno: old }] : [{}];
+      list.forEach((x) => addCorsa(el, x));
+    }
     else if (f.t === "multi") {
       el.querySelectorAll(".carro").forEach((r) => r.remove());
       const old = f.legacy ? f.legacy(c) : (val ? { [f.cols[0].k]: val } : null);
@@ -762,6 +938,7 @@ function fillForm(rec) {
       const other = $("#f_" + f.k + "_altro"), a = c[f.a.k] || "", opts = f.a.options === "LINEE" ? LINEE : f.a.options;
       if (!a || opts.includes(a)) { el.value = a; other.value = ""; other.hidden = true; } else { el.value = "__altro"; other.value = a; other.hidden = false; }
       $("#f_" + f.k + "_b").value = ordinale(c[f.b.k] || (!a && f.legacy !== f.b.k ? (c[f.legacy] || "") : ""));
+      if (f.k === "linea_orario") { $("#f_vettura").value = c.vettura || ""; $("#f_proveniente").value = c.proveniente || ""; const dp = $("#f_deposito"); dp.dataset.auto = ""; dp.value = ""; if (c.deposito && !DEP_LIST.includes(c.deposito) && ![...dp.options].some((o) => o.value === c.deposito)) dp.appendChild(new Option(c.deposito, c.deposito)); dp.value = c.deposito || ""; depAuto(c.linea, dp); }
     }
     else el.value = val;
   }
@@ -772,7 +949,9 @@ function disp(rec, f) {
   const v = rec.campi[f.k] || "";
   if (f.t === "yesno") { const sn = rec.campi[f.k + "_sn"] || ""; return [sn, v].filter(Boolean).join("\n"); }
   if (f.k === "tipo_evento" && rec.campi.deviazioni_sn === "SI") return [v, "con deviazione"].filter(Boolean).join(" – ");
-  if (f.t === "textcheck") return [v, rec.campi[f.k + "_chk"] && f.check].filter(Boolean).join(" – ");
+  if (f.t === "textcheck") return [v, rec.campi[f.k + "_chk"] && f.check, f.check2 && rec.campi[f.k + "_chk2"] && f.check2].filter(Boolean).join(" – ");
+  if (f.t === "oe") return tuttiOE(rec.campi).map(oeTxt).filter(Boolean).join("\n");
+  if (f.t === "corse") return (rec.campi.corse_list && rec.campi.corse_list.length) ? rec.campi.corse_list.map(fraseCorse).filter(Boolean).join("\n") : v;
   if (f.t === "multi") {
     const list = rec.campi[f.store] || [];
     if (list.length) return list.map(f.fmt).join("\n");
@@ -780,8 +959,8 @@ function disp(rec, f) {
     return old ? f.fmt(old) : (rec.campi[f.k] || "");
   }
   if (f.t === "pair") {
-    const c = rec.campi, extra = (c.linee_extra || []).map((x) => [x.linea, ordinale(x.orario)].filter(Boolean).join(" / ")).filter(Boolean);
-    const main = (() => { return (c[f.a.k] || c[f.b.k]) ? [c[f.a.k], f.b.k === "orario" ? ordinale(c[f.b.k]) : c[f.b.k]].filter(Boolean).join(" / ") : (c[f.legacy] || ""); })();
+    const c = rec.campi, extra = (c.linee_extra || []).map(lineaTxt).filter(Boolean);
+    const main = lineaTxt({ linea: c.linea, orario: c.orario, vettura: c.vettura, proveniente: c.proveniente, deposito: c.deposito }) || (c[f.legacy] || "");
     return [main, ...extra].filter(Boolean).join("\n");
   }
   return v;
@@ -1142,13 +1321,20 @@ function addLinea(x) {
   orr.addEventListener("blur", () => { const o = ordinale(orr.value); if (o !== orr.value) { orr.value = o; onEdit(); } });
   const del = document.createElement("button"); del.type = "button"; del.className = "x"; del.textContent = "×"; del.title = "Togli questa linea"; del.setAttribute("aria-label", "Togli questa linea");
   del.addEventListener("click", () => { r.remove(); onEdit(); });
-  r.append(left, orr, del); box.appendChild(r);
+  const vt = document.createElement("input"); vt.type = "text"; vt.className = "lxv"; vt.placeholder = "Vettura"; vt.inputMode = "numeric"; vt.value = x.vettura || ""; vt.setAttribute("aria-label", "Vettura linea aggiuntiva"); vt.addEventListener("input", onEdit);
+  const pv = document.createElement("input"); pv.type = "text"; pv.className = "prov"; pv.placeholder = "Proveniente da…"; pv.value = x.proveniente || ""; pv.setAttribute("aria-label", "Proveniente linea aggiuntiva"); pv.addEventListener("input", onEdit);
+  orr.classList.add("lxo"); vt.setAttribute("list", "dl_vettura"); pv.setAttribute("list", "dl_proveniente");
+  const dp = mkDep(); if (x.deposito && !DEP_LIST.includes(x.deposito)) dp.appendChild(new Option(x.deposito, x.deposito)); dp.value = x.deposito || "";
+  const lin = () => (sel.value === "__altro" ? other.value : sel.value);
+  depAuto(lin(), dp);
+  sel.addEventListener("change", () => { if (depAuto(lin(), dp)) onEdit(); }); other.addEventListener("change", () => { if (depAuto(lin(), dp)) onEdit(); });
+  r.append(left, orr, vt, del, pv, dp); box.appendChild(r);
 }
 function readLinee() {
   return [...document.querySelectorAll("#lineeExtra .lxrow")].map((r) => {
-    const sel = r.querySelector("select"), other = r.querySelector(".altro"), orr = r.querySelector("input:not(.altro)");
-    return { linea: (sel.value === "__altro" ? other.value.trim().toUpperCase() : sel.value), orario: ordinale(orr.value) };
-  }).filter((x) => x.linea || x.orario);
+    const sel = r.querySelector("select"), other = r.querySelector(".altro"), orr = r.querySelector(".lxo");
+    return { linea: (sel.value === "__altro" ? other.value.trim().toUpperCase() : sel.value), orario: ordinale(orr.value), vettura: r.querySelector(".lxv").value.trim(), proveniente: r.querySelector(".prov").value.trim(), deposito: r.querySelector(".lxd").value };
+  }).filter((x) => x.linea || x.orario || x.vettura || x.proveniente);
 }
 function pairFill(from, to) {
   const v = $("#f_" + from).value.trim().toLowerCase(), dest = $("#f_" + to);
@@ -1160,34 +1346,8 @@ const depFix = () => { try { return JSON.parse(localStorage.getItem("rde_dep_fix
 function saveDepFix(linea, d) { try { const m = depFix(); m[linea] = d; localStorage.setItem("rde_dep_fix", JSON.stringify(m)); } catch {} }
 const lineaCorrente = () => { const sel = $("#f_linea_orario"); return (sel.value === "__altro" ? $("#f_linea_orario_altro").value : sel.value).trim().toUpperCase(); };
 function lineaDeposito() {
-  const linea = lineaCorrente(), dep = $("#f_deposito"), hint = $("#depHint");
-  const fix = depFix()[linea], list = fix ? [fix] : (DEPOSITI[linea] || []);
-  hint.innerHTML = ""; hint.hidden = true;
-  if (!linea) return;
-  if (!list.length) { if (dep.dataset.auto) { dep.value = ""; dep.dataset.auto = ""; onEdit(); } return; }
-  if (dep.value && !dep.dataset.auto && list.includes(dep.value)) return;
-  if (list.length === 1) { if (!dep.value || dep.dataset.auto) { dep.value = list[0]; dep.dataset.auto = "1"; onEdit(); } }
-  else if (dep.dataset.auto) { dep.value = ""; dep.dataset.auto = ""; onEdit(); }
-  depChoices(linea, list);
-}
-function depChoices(linea, list) {
-  const dep = $("#f_deposito"), hint = $("#depHint"), tutti = FIELDS.find((f) => f.k === "deposito").options;
-  hint.innerHTML = ""; hint.hidden = false;
-  const lab = document.createElement("span");
-  lab.textContent = list.length === 1 ? "Deposito proposto: " + list[0] + ". È sbagliato? Scegli:" : "Linea su più depositi, scegli:";
-  hint.appendChild(lab);
-  const pick = (d) => {
-    dep.value = d; dep.dataset.auto = ""; hint.hidden = true; onEdit();
-    if (list.length === 1 && d !== list[0]) { saveDepFix(linea, d); toast("Deposito corretto: per la linea " + linea + " d’ora in poi proporrò " + d + "."); }
-  };
-  const order = list.length > 1 ? [...list, ...tutti.filter((d) => !list.includes(d))] : tutti.filter((d) => d !== list[0]);
-  for (const d of order) {
-    const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (list.length > 1 && !list.includes(d) ? " other" : ""); b.textContent = d;
-    b.addEventListener("click", () => pick(d)); hint.appendChild(b);
-  }
-  const ok = document.createElement("button"); ok.type = "button"; ok.className = "chip ok"; ok.textContent = list.length === 1 ? "✓ Va bene" : "Chiudi";
-  ok.addEventListener("click", () => { hint.hidden = true; });
-  if (list.length === 1) lab.after(ok); else hint.appendChild(ok);
+  const h = $("#depHint"); if (h) { h.innerHTML = ""; h.hidden = true; }
+  if (depAuto(lineaCorrente(), $("#f_deposito"))) onEdit();
 }
 function showInt(k, on) {
   const r = $("#row_" + k); if (!r) return;
@@ -1233,20 +1393,17 @@ function bozza(rec) {
   let s = "Alle ore " + (c.ora_evento || "__:__");
   if (c.luogo_evento) s += ", in " + c.luogo_evento.replace(/\s*\(GPS[^)]*\)/, "");
   if (c.altezza_fermata) s += " (altezza fermata " + c.altezza_fermata + ")";
-  s += ", la vettura " + (c.vettura || "____");
-  if (c.linea) s += " della linea " + c.linea + (c.orario ? " orario " + ordinale(c.orario) : "");
-  if (c.deposito) s += " (deposito " + c.deposito + ")";
-  const lx = (c.linee_extra || []).filter((x) => x.linea).map((x) => x.linea + (x.orario ? " orario " + ordinale(x.orario) : ""));
-  if (lx.length) s += ", coinvolte anche la linea " + lx.join(" e la linea ") + "";
-  if (c.proveniente) s += ", proveniente da " + c.proveniente;
-  if (c.oe) s += ", condotta dall’operatore d’esercizio " + c.oe + (c.matricola ? " (matr. " + c.matricola + ")" : "");
+  const LL = tutteLinee(c), OO = tuttiOE(c).filter((x) => x.oe);
+  const lfr = (x) => "la vettura " + (x.vettura || "____") + (x.linea ? " della linea " + x.linea + (x.orario ? " orario " + ordinale(x.orario) : "") : "") + (x.deposito ? " (deposito " + x.deposito + ")" : "") + (x.proveniente ? ", proveniente da " + x.proveniente : "");
+  s += ", " + (LL.length ? LL.map(lfr).join("; ") : "la vettura ____");
+  if (OO.length) s += ", " + (OO.length > 1 ? "con gli operatori d’esercizio " : "condotta dall’operatore d’esercizio ") + OO.map((x) => x.oe + (x.matricola ? " (matr. " + x.matricola + ")" : "")).join(", ");
   s += ", " + (TIPO_FRASE[c.tipo_evento] || (c.tipo_evento ? "segnalava: " + c.tipo_evento.toLowerCase() : "…")) + ".";
   p.push(s);
   if (c.auto_privata) p.push("Veicolo privato coinvolto: " + c.auto_privata + (c.posizione ? ", " + c.posizione.toLowerCase() : "") + ".");
   const inter = FIELDS.filter((f) => INTERVENTI.includes(f.k) && hasMulti(c, f)).map((f) => (f.k === "ditta_lavori" ? "ditta " : "") + disp(rec, f).replace(/\n/g, "; "));
   if (inter.length) p.push("Sul posto intervenivano: " + inter.join("; ") + ".");
-  if (c.deviazioni_sn === "SI") p.push("Veniva attivata una deviazione" + (c.linee_interessate ? " per le linee " + c.linee_interessate : "") + ".");
-  if (c.fine_evento) p.push("L’evento terminava alle ore " + c.fine_evento + (c.corse_perse ? ", con " + c.corse_perse + " corse perse" : "") + ".");
+  if (c.deviazioni_sn === "SI") { const DL = c.dev_list || []; p.push(DL.length ? (DL.length > 1 ? "Venivano attivate le deviazioni: " : "Veniva attivata la deviazione: ") + DL.map(fraseDev).join("; ") + "." : "Veniva attivata una deviazione" + (c.linee_interessate ? " per le linee " + c.linee_interessate : "") + "."); }
+  if (c.fine_evento) p.push("L’evento terminava alle ore " + c.fine_evento + ((c.corse_list && c.corse_list.length) ? "; " + c.corse_list.map(fraseCorse).filter(Boolean).join("; ") : (c.corse_perse ? ", con " + c.corse_perse + " corse perse" : "")) + ".");
   return p.join(" ");
 }
 function riepilogo(rec) {
@@ -1254,7 +1411,7 @@ function riepilogo(rec) {
   L.push("EVENTO " + itDate(rec.data) + (c.ora_evento ? " ore " + c.ora_evento : "") + (c.tipo_evento ? " – " + c.tipo_evento.toUpperCase() : ""));
   for (const f of FIELDS) {
     if (["tipo_evento", "ora_evento", "evento"].includes(f.k)) continue;
-    const v = disp(rec, f); if (v) L.push(f.l + ": " + v.replace(/\n+/g, " / "));
+    const v = disp(rec, f); if (v) L.push(f.l + ": " + v.replace(/\n+/g, "; "));
   }
   if (c.evento) L.push("", c.evento);
   return L.join("\n");
@@ -1287,7 +1444,7 @@ async function duplicate() {
   if (isBlank(rec)) { toast("La scheda è vuota: non c’è niente da duplicare."); return; }
   if (dirty) await save(false);
   for (const k of ["vettura", "linea", "orario", "deposito", "proveniente", "oe", "matricola", "danni_atac"]) rec.campi[k] = "";
-  rec.campi.linee_extra = []; rec.campi.progressivo = ""; delete rec.campi.rag; rec.campi.foto = [];
+  rec.campi.linee_extra = []; rec.campi.oe_extra = []; rec.campi.progressivo = ""; delete rec.campi.rag; rec.campi.foto = [];
   current = null; fillForm(rec); dirty = true; await save(false);
   toast("Copia creata: inserisci vettura, linea e operatore.");
   $("#f_vettura").focus();
@@ -1414,15 +1571,16 @@ function testoRAG(rec) {
   let s = "In data odierna in servizio di sorveglianza presso il settore " + (P.settore || "Nord") + ", venivo inviato dalla centrale operativa" + (luogo ? " in " + luogo : "") + " per " + (MOTIVO[tipo] || (tipo ? tipo.toLowerCase() : "…"));
   if (tipo === "Ingombro stradale" && c.auto_privata) s += " da parte della vettura privata targata " + senzaPunto(c.auto_privata) + (c.posizione ? " in sosta sul " + c.posizione.toLowerCase().replace(/^lato /, "lato ") : "");
   out.push(s + ".");
-  if (c.vettura) {
-    let v = (c.ora_evento ? "Alle ore " + c.ora_evento + " " : "") + "l’evento coinvolgeva la vettura " + c.vettura;
-    if (c.linea) v += " in servizio sulla linea " + c.linea + (c.orario ? " orario " + orarioLettere(c.orario) : "");
-    for (const x of c.linee_extra || []) if (x.linea) v += ", oltre alla linea " + x.linea + (x.orario ? " orario " + orarioLettere(x.orario) : "");
-    if (c.oe) v += ", condotta dall’operatore d’esercizio " + c.oe + (c.matricola ? ", matricola " + c.matricola : "");
+  const LLr = tutteLinee(c).filter((x) => x.vettura || x.linea), OOr = tuttiOE(c).filter((x) => x.oe);
+  if (LLr.length) {
+    let v = (c.ora_evento ? "Alle ore " + c.ora_evento + " " : "") + "l’evento coinvolgeva " + LLr.map((x) => "la vettura " + (x.vettura || "____") + (x.linea ? " in servizio sulla linea " + x.linea + (x.orario ? " orario " + orarioLettere(x.orario) : "") : "")).join(" e ");
+    if (OOr.length === 1) v += ", condott" + (LLr.length > 1 ? "e" : "a") + " dall’operatore d’esercizio " + OOr[0].oe + (OOr[0].matricola ? ", matricola " + OOr[0].matricola : "");
+    else if (OOr.length > 1) v += ", condott" + (LLr.length > 1 ? "e" : "a") + " dagli operatori d’esercizio " + OOr.map((x) => x.oe + (x.matricola ? " (matricola " + x.matricola + ")" : "")).join(" e ");
     out.push(cap(v) + ".");
   } else if (c.ora_evento) out.push("L’evento si verificava alle ore " + c.ora_evento + ".");
   if (c.evento) out.push(senzaPunto(c.evento) + ".");
-  if (c.deviazioni_sn === "SI" && c.deviazioni) out.push("La linea veniva così deviata: " + senzaPunto(c.deviazioni).replace(/\n+/g, ", ") + ".");
+  if (c.deviazioni_sn === "SI" && c.dev_list && c.dev_list.length) out.push(cap(c.dev_list.map((d) => "la linea " + (d.linea || "") + " veniva deviata" + (d.dalle ? " dalle ore " + d.dalle : "") + (d.alle ? " alle ore " + d.alle : "") + (d.percorso ? " percorrendo " + senzaPunto(d.percorso).replace(/\n+/g, ", ") : "")).join("; ").replace(/linea  veniva/g, "linea veniva")) + ".");
+  else if (c.deviazioni_sn === "SI" && c.deviazioni) out.push("La linea veniva così deviata: " + senzaPunto(c.deviazioni).replace(/\n+/g, ", ") + ".");
   for (const p of c.polizie || []) { if (!p.pattuglia && !p.gruppo) continue; const g = String(p.gruppo || "").replace(/^(\d+°)\s*/, "$1 gruppo "); out.push((p.dalle ? "Alle ore " + p.dalle + " i" : "I") + "nterveniva la pattuglia " + (p.pattuglia || "") + (g ? " del " + g : "") + " di Roma Capitale che verbalizzava l’accaduto."); }
   for (const p of c.forze || []) { if (!p.corpo && !p.pattuglia) continue; out.push((p.dalle ? "Alle ore " + p.dalle + " i" : "I") + "nterveniva " + (p.corpo ? "una pattuglia dei " + p.corpo.replace(/^Polizia di Stato$/, "la Polizia di Stato").replace(/^Carabinieri$/, "Carabinieri").replace(/^Guardia di Finanza$/, "la Guardia di Finanza") : "una pattuglia") + (p.pattuglia ? " (" + p.pattuglia + ")" : "") + "."); }
   for (const a of c.ambulanze || []) { if (!a.numero && !a.dalle) continue; out.push((a.dalle ? "Alle ore " + a.dalle + " g" : "G") + "iungeva sul posto l’ambulanza" + (a.numero ? " " + a.numero : "") + (a.codice ? " in codice " + a.codice.toLowerCase() : "") + (a.rifiuta ? "; la persona soccorsa rifiutava il trasporto" : "") + "."); }
@@ -1432,7 +1590,8 @@ function testoRAG(rec) {
   if (c.fine_evento) out.push("Alle ore " + c.fine_evento + (c.deviazioni_sn === "SI" ? " la linea veniva ripristinata sul normale itinerario." : " la situazione tornava regolare."));
   const fin = [];
   if (c.deviazioni_sn === "SI" && c.ora_evento && c.fine_evento) fin.push("la linea rimaneva in deviazione dalle " + c.ora_evento + " alle " + c.fine_evento);
-  if (c.corse_perse) { const cp = String(c.corse_perse).trim(); fin.push(/^1$/.test(cp) ? "si registrava una corsa persa" : /^\d+$/.test(cp) ? "si registravano " + cp + " corse perse" : "si registravano le seguenti corse perse: " + cp); }
+  if (c.corse_list && c.corse_list.length) { const fr = c.corse_list.map(fraseCorse).filter(Boolean); if (fr.length) fin.push("si registrava quanto segue: " + fr.join(", ")); }
+  else if (c.corse_perse) { const cp = String(c.corse_perse).trim(); fin.push(/^1$/.test(cp) ? "si registrava una corsa persa" : /^\d+$/.test(cp) ? "si registravano " + cp + " corse perse" : "si registravano le seguenti corse perse: " + cp); }
   if (fin.length) out.push("Per quanto sopra " + fin.join(" e ") + ".");
   if (c.fonogramma) out.push("A seguito dell’accaduto veniva redatto fonogramma " + c.fonogramma + ".");
   return out.join(" ");
@@ -1613,7 +1772,7 @@ function riepilogoMese() {
   const nomeMese = MESI_IT[+ym.slice(5) - 1];
   if (!rs.length) { box.innerHTML = "<summary>Riepilogo di " + nomeMese + "</summary><p class='hint'>Nessun evento questo mese.</p>"; return; }
   const per = (k) => { const m = new Map(); for (const r of rs) { const v = r.campi[k]; if (v) m.set(v, (m.get(v) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]); };
-  const corse = rs.reduce((s, r) => s + (parseInt(String(r.campi.corse_perse || "").match(/\d+/) || 0, 10) || 0), 0);
+  const corse = rs.reduce((s, r) => s + ((r.campi.corse_list && r.campi.corse_list.length) ? r.campi.corse_list.reduce((a, x) => a + (parseInt(x.perse, 10) || 0), 0) : (parseInt(String(r.campi.corse_perse || "").match(/\d+/) || 0, 10) || 0)), 0);
   const dev = rs.filter((r) => r.campi.deviazioni_sn === "SI").length;
   const li = (arr, n) => arr.length ? arr.slice(0, n).map(([k, v]) => "<li><span>" + k.replace(/</g, "&lt;") + "</span><b>" + v + "</b></li>").join("") : "<li><span>—</span></li>";
   box.innerHTML = "<summary>Riepilogo di " + nomeMese + " · " + rs.length + (rs.length === 1 ? " evento" : " eventi") + "</summary>" +
@@ -1763,7 +1922,7 @@ function renderDev() {
     const el = document.createElement("div"); el.className = "dev";
     el.innerHTML = '<div class="top">' + (d.l ? '<span class="lin">' + esc(d.l) + "</span>" : "") + "<b>" + esc(d.dove || "Deviazione") + '</b></div><p></p><div class="top muted">Usata ' + Math.max(1, d.recs.length) + (Math.max(1, d.recs.length) === 1 ? " volta" : " volte") + " · ultima " + esc(itDate(d.ultimo)) + '</div><div class="acts"><button type="button" class="btn primary" data-a="usa">Usa nella scheda</button><button type="button" class="btn" data-a="cond">Condividi</button><button type="button" class="btn" data-a="mod">Modifica</button><button type="button" class="btn" data-a="del">Elimina</button></div>';
     el.querySelector("p").textContent = d.p;
-    el.querySelector('[data-a="usa"]').addEventListener("click", () => { setYN("deviazioni", "SI"); $("#f_deviazioni").value = d.p; onEdit(); vai("scheda"); $("#row_deviazioni").scrollIntoView({ block: "center" }); toast("Deviazione inserita nella scheda."); });
+    el.querySelector('[data-a="usa"]').addEventListener("click", () => { usaDeviazione(d.l, d.p); vai("scheda"); $("#row_deviazioni").scrollIntoView({ block: "center" }); toast("Deviazione inserita nella scheda."); });
     el.querySelector('[data-a="cond"]').addEventListener("click", () => condividiTesto("Deviazione linea " + d.l + (d.dove ? " (" + d.dove + ")" : "") + ": " + d.p, "Deviazione"));
     el.querySelector('[data-a="mod"]').addEventListener("click", async () => { const v = await modulo("Modifica deviazione", [{ l: "Linea", v: d.l }, { l: "Punto bloccato", v: d.dove }, { l: "Percorso", v: d.p, area: true }]); if (!v) return; const D2 = LS.get(DEV_K, []); const x = D2.find((y) => y.id === d.id); Object.assign(x, { l: v[0].toUpperCase(), dove: v[1], p: v[2], key: v[0].toUpperCase() + "|" + normP(v[2]) }); LS.set(DEV_K, D2); renderDev(); });
     el.querySelector('[data-a="del"]').addEventListener("click", async () => { if (!(await ask("Eliminare la deviazione?", "Verrà tolta dall’archivio delle deviazioni. Le schede non cambiano.", [["Annulla", false], ["Elimina", true, true]]))) return; LS.set(DEV_K, LS.get(DEV_K, []).filter((y) => y.id !== d.id)); renderDev(); });
@@ -2051,7 +2210,7 @@ function testoEmailFono(rec) {
   L.push("Buongiorno,", "si comunicano i dati dell’evento per la redazione del fonogramma.", "");
   L.push("SCHEDA EVENTO" + (c.progressivo ? " " + c.progressivo : ""));
   L.push("Data: " + itDate(rec.data) + (c.ora_evento ? "   Ora: " + c.ora_evento : ""));
-  for (const f of FIELDS) { if (["ora_evento", "evento", "fonogramma"].includes(f.k)) continue; const v = disp(rec, f); if (v) L.push(f.l + ": " + v.replace(/\n+/g, " / ")); }
+  for (const f of FIELDS) { if (["ora_evento", "evento", "fonogramma"].includes(f.k)) continue; const v = disp(rec, f); if (v) L.push(f.l + ": " + v.replace(/\n+/g, "; ")); }
   if (c.evento) L.push("", "Descrizione:", c.evento);
   L.push("", "Cordiali saluti", [P.nome, P.matricola && "matr. " + P.matricola].filter(Boolean).join(" – ") || "", "Controllo di Esercizio – Settore " + (P.settore || "Nord"));
   return L.join("\n");
@@ -2122,6 +2281,24 @@ function enhance3() {
   $("#f_fonogramma").autocapitalize = "characters";
   $("#f_fonogramma").addEventListener("blur", () => { const el = $("#f_fonogramma"), v = el.value.trim().toUpperCase().replace(/\s+/g, ""); if (v !== el.value) { el.value = v; onEdit(); } });
 }
+/* linee interessate: l'app aggiunge da sola le linee deviate (e toglie quelle che aveva messo lei) */
+function lineeDeviate() {
+  const li = $("#f_linee_interessate"); if (!li) return false;
+  let dl = $("#dl_devlinee"); if (!dl) { dl = document.createElement("datalist"); dl.id = "dl_devlinee"; document.body.appendChild(dl); }
+  const c = readForm().campi;
+  dl.innerHTML = ""; for (const x of tutteLinee(c)) if (x.linea) dl.appendChild(new Option(x.linea, x.linea));
+  const dev = [...new Set((c.dev_list || []).map((d) => d.linea).filter(Boolean))];
+  let prev = []; try { prev = JSON.parse(li.dataset.auto || "[]"); } catch {}
+  let tok = li.value.split(/[,;]+/).map((t) => t.trim()).filter(Boolean);
+  tok = tok.filter((t) => !(prev.includes(t.toUpperCase()) && !dev.includes(t.toUpperCase())));
+  for (const d of dev) if (!tok.some((t) => t.toUpperCase() === d)) tok.push(d);
+  li.dataset.auto = JSON.stringify(dev);
+  const nv = tok.join(", "); if (nv !== li.value) { li.value = nv; return true; } return false;
+}
+const _onEditLI = onEdit;
+onEdit = function () { _onEditLI(); clearTimeout(onEdit.tli); onEdit.tli = setTimeout(() => { if (lineeDeviate()) _onEditLI(); }, 350); };
+const _fillFormLI = fillForm;
+fillForm = function (rec) { _fillFormLI(rec); const li = $("#f_linee_interessate"); if (li) li.dataset.auto = JSON.stringify([...new Set(((rec && rec.campi.dev_list) || []).map((d) => d.linea).filter(Boolean))]); };
 /* aggiornamenti quando cambia la scheda */
 function updSchedaTools() {
   const c = readForm().campi, n = devPerLinea(c.linea), t = $("#devTag");
@@ -2139,7 +2316,7 @@ save = async function (manual) {
   const res = await _save3(manual);
   if (current) {
     const c = before.campi;
-    if (c.deviazioni_sn === "SI" && String(c.deviazioni || "").trim().length > 15) salvaDeviazione(c.linea, luogoPulito(c).split(",")[0], c.deviazioni, current, before.data);
+    if (c.deviazioni_sn === "SI") for (const d of c.dev_list || []) if (String(d.percorso || "").trim().length > 15) salvaDeviazione(d.linea || c.linea, luogoPulito(c).split(",")[0], d.percorso, current, before.data);
     const prevF = (fonoVisti[current] || ""), nowF = String(c.fonogramma || "").trim().toUpperCase();
     if (nowF && nowF !== prevF) { fonoVisti[current] = nowF; LS.set("rde_fono_visti", fonoVisti); addTurno("fo", "Fonogramma " + nowF, [c.tipo_evento, c.linea && "linea " + c.linea].filter(Boolean).join(" · ")); }
     if (wasNew && !isBlank(before)) addTurno("ev", [c.tipo_evento || "Evento", c.vettura && "vett. " + c.vettura, c.linea && "linea " + c.linea].filter(Boolean).join(" – "), [luogoPulito(c).split(",")[0], c.progressivo].filter(Boolean).join(" · "));
@@ -2292,34 +2469,63 @@ const browserDownloads = {
   }
   /* una cartella per evento: "RDE-2026-0007 16.11.2026 Atto vandalico 2 Piazzale Flaminio" dentro la cartella del mese */
   const nomeCartella = (r) => [r.campi.progressivo, itDate(r.data).replace(/\//g, "."), r.campi.tipo_evento, r.campi.linea, String(r.campi.luogo_evento || "").replace(/\s*\(GPS[^)]*\)/, "").split(",")[0]].filter(Boolean).join(" ").replace(/[\\/:*?"<>|']+/g, " ").replace(/\s+/g, " ").trim().slice(0, 110) || "Evento";
-  async function creaCartella(name, parent) {
-    const r = await gapi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, parents: [parent], mimeType: "application/vnd.google-apps.folder" }) });
+  async function creaCartella(name, parent, props) {
+    const r = await gapi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, parents: [parent], mimeType: "application/vnd.google-apps.folder", ...(props ? { appProperties: props } : {}) }) });
     if (!r.ok) throw new Error("folder"); return (await r.json()).id;
   }
+  /* file dell'app per questa scheda, cercati sul Drive (servono quando la scheda arriva dall'altro telefono o dal Drive) */
+  async function cercaDrive(q) {
+    const j = await (await gapi("https://www.googleapis.com/drive/v3/files?pageSize=50&fields=files(id,name,appProperties,parents,modifiedTime)&q=" + encodeURIComponent(q + " and trashed=false"))).json();
+    return j.files || [];
+  }
+  async function ritrovaFile(r, folder) {
+    const m = driveMap(), prev = m[r.id] || {}, patch = {};
+    if (prev.fileId && prev.jsonId) return;
+    for (const f of await cercaDrive("'" + folder + "' in parents and appProperties has { key='rdeId' and value='" + r.id + "' }")) {
+      const k = (f.appProperties || {}).rdeKind;
+      if (k === "scheda" && !prev.fileId) patch.fileId = f.id;
+      if (k === "rag" && !prev.ragId) patch.ragId = f.id;
+      if (k === "dati" && !prev.jsonId) patch.jsonId = f.id;
+    }
+    if (Object.keys(patch).length) setMap(r.id, patch);
+  }
   async function eventFolder(r, root) {
-    const m = driveMap(), prev = m[r.id] || {};
-    if (prev.folderId) { const c = await gapi("https://www.googleapis.com/drive/v3/files/" + prev.folderId + "?fields=id,trashed"); if (c.ok && !(await c.json()).trashed) return prev.folderId; }
-    const id = await creaCartella(nomeCartella(r), await monthFolder(root, r.data));
-    const m2 = driveMap(); m2[r.id] = { ...(m2[r.id] || {}), folderId: id, photos: {} }; delete m2[r.id].fileId; delete m2[r.id].ragId; setDriveMap(m2);
+    const m = driveMap(), prev = m[r.id] || {}, nome = nomeCartella(r);
+    let fid = null;
+    if (prev.folderId) { const c = await gapi("https://www.googleapis.com/drive/v3/files/" + prev.folderId + "?fields=id,trashed,name"); if (c.ok) { const j = await c.json(); if (!j.trashed) { fid = prev.folderId; if (j.name !== nome) await gapi("https://www.googleapis.com/drive/v3/files/" + fid + "?fields=id", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nome }) }); } } }
+    if (!fid) {
+      const found = (await cercaDrive("mimeType='application/vnd.google-apps.folder' and appProperties has { key='rdeId' and value='" + r.id + "' }"))[0];
+      if (found) {
+        fid = found.id; setMap(r.id, { folderId: fid });
+        if (found.name !== nome) await gapi("https://www.googleapis.com/drive/v3/files/" + fid + "?fields=id", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nome }) });
+      }
+    }
+    if (fid) { await ritrovaFile(r, fid); return fid; }
+    const id = await creaCartella(nome, await monthFolder(root, r.data), { rdeId: r.id, rdeKind: "evento" });
+    const m2 = driveMap(); m2[r.id] = { ...(m2[r.id] || {}), folderId: id, photos: {} }; delete m2[r.id].fileId; delete m2[r.id].ragId; delete m2[r.id].jsonId; setDriveMap(m2);
     return id;
   }
-  async function putFile(existingId, name, blob, mime, parent) {
+  async function putFile(existingId, name, blob, mime, parent, props) {
     let res = null;
-    if (existingId) { res = await gapi("https://www.googleapis.com/upload/drive/v3/files/" + existingId + "?uploadType=multipart&fields=id", { method: "PATCH", body: multipart({ name }, blob) }); if (res.status === 404) res = null; }
-    if (!res) res = await gapi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", body: multipart({ name, parents: [parent], mimeType: mime }, blob) });
+    if (existingId) { res = await gapi("https://www.googleapis.com/upload/drive/v3/files/" + existingId + "?uploadType=multipart&fields=id", { method: "PATCH", body: multipart({ name, ...(props ? { appProperties: props } : {}) }, blob) }); if (res.status === 404) res = null; }
+    if (!res) res = await gapi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", body: multipart({ name, parents: [parent], mimeType: mime, ...(props ? { appProperties: props } : {}) }, blob) });
     if (!res.ok) throw new Error("upload " + res.status);
     return (await res.json()).id;
   }
   const setMap = (id, patch) => { const m = driveMap(); m[id] = { ...(m[id] || {}), ...patch }; setDriveMap(m); };
   async function uploadRag(r, folder) {
     if (!r.campi.rag || !String(r.campi.rag.testo || "").trim()) return;
-    const id = await putFile((driveMap()[r.id] || {}).ragId, ragName(r), await makeRAG(r), "application/pdf", folder);
+    const id = await putFile((driveMap()[r.id] || {}).ragId, ragName(r), await makeRAG(r), "application/pdf", folder, { rdeId: r.id, rdeKind: "rag" });
     setMap(r.id, { ragId: id });
   }
   async function uploadRecord(r, root) {
     const folder = await eventFolder(r, root);
-    const fileId = await putFile((driveMap()[r.id] || {}).fileId, "Scheda evento " + nomeCartella(r) + ".pdf", await makePDF(r), "application/pdf", folder);
+    const fileId = await putFile((driveMap()[r.id] || {}).fileId, "Scheda evento " + nomeCartella(r) + ".pdf", await makePDF(r), "application/pdf", folder, { rdeId: r.id, rdeKind: "scheda" });
     setMap(r.id, { fileId });
+    /* i dati della scheda, per poterla riaprire e correggere dal Drive */
+    const dati = new Blob([JSON.stringify({ app: "raccolta-dati-evento", tipo: "scheda", id: r.id, data: r.data, campi: r.campi, creato: r.creato || null, modificato: r.modificato || null }, null, 1)], { type: "application/json" });
+    const jsonId = await putFile((driveMap()[r.id] || {}).jsonId, "Dati scheda (per correzioni) " + nomeCartella(r) + ".json", dati, "application/json", folder, { rdeId: r.id, rdeKind: "dati", titolo: nomeCartella(r).slice(0, 100) });
+    setMap(r.id, { jsonId });
     await uploadRag(r, folder);
     const ph = { ...((driveMap()[r.id] || {}).photos || {}) };
     for (const [i, f] of (r.campi.foto || []).entries()) {
@@ -2338,6 +2544,52 @@ const browserDownloads = {
     finally { btn.textContent = label; btn.disabled = false; }
   }
   window.sendRagToDrive = sendRagToDrive;
+  /* riaprire una scheda salvata sul Drive per correggerla */
+  async function correggiDalDrive() {
+    if (!driveReady()) return;
+    const b = $("#bDaDrive"), label = b.textContent; b.disabled = true; b.textContent = "Cerco sul Drive…";
+    let files = [];
+    try { await getToken(); files = await cercaDrive("appProperties has { key='rdeKind' and value='dati' }"); }
+    catch (e) { console.error(e); toast("Non riesco a leggere il Drive: riprova."); return; }
+    finally { b.textContent = label; b.disabled = false; }
+    if (!files.length) { toast("Sul Drive non ci sono schede da correggere: si possono riaprire quelle inviate con questa versione dell’app."); return; }
+    files.sort((x, y) => String(y.modifiedTime).localeCompare(String(x.modifiedTime)));
+    const bg = document.createElement("div"); bg.className = "modal"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true");
+    bg.innerHTML = '<div class="mbox ragbox"><h3>Correggi dal Drive</h3><p class="hint">Scegli la scheda: si riapre qui, la correggi e con «Invia a Drive» i file nella sua cartella vengono sostituiti.</p><div class="ddlist"></div><div class="mbtns"><button type="button" class="btn" data-x>Chiudi</button></div></div>';
+    const list = bg.querySelector(".ddlist");
+    for (const f of files) {
+      const it = document.createElement("button"); it.type = "button"; it.className = "dditem";
+      const t = (f.appProperties || {}).titolo || f.name.replace(/^Dati scheda \(per correzioni\) /, "").replace(/\.json$/, "");
+      const qui = records.some((r) => r.id === (f.appProperties || {}).rdeId);
+      it.innerHTML = "<b></b><span></span>"; it.querySelector("b").textContent = t; it.querySelector("span").textContent = (qui ? "già sul telefono · " : "") + "aggiornata il " + new Date(f.modifiedTime).toLocaleDateString("it-IT");
+      it.addEventListener("click", async () => {
+        it.disabled = true;
+        try {
+          const res = await gapi("https://www.googleapis.com/drive/v3/files/" + f.id + "?alt=media"); if (!res.ok) throw new Error("download " + res.status);
+          const j = await res.json(); if (!j || j.app !== "raccolta-dati-evento" || !j.id) throw new Error("formato");
+          const all = db.all(), loc = all[j.id];
+          if (loc && String(loc.modificato || "") > String(j.modificato || "") && !(await ask("Versione più recente sul telefono", "Sul telefono questa scheda è stata modificata dopo l’ultimo invio. Aprire quella del telefono (consigliato) o sostituirla con quella del Drive?", [["Usa quella del telefono", false, true], ["Usa quella del Drive", true]]))) {
+            // resta quella del telefono
+          } else {
+            all[j.id] = { data: j.data, campi: j.campi || {}, creato: j.creato || j.modificato || new Date().toISOString(), modificato: j.modificato || new Date().toISOString() };
+            db.replaceAll(all);
+            setMap(j.id, { folderId: (f.parents || [])[0], jsonId: f.id, modificato: all[j.id].modificato });
+          }
+          bg.remove();
+          if (dirty) await save(false);
+          const rec = { id: j.id, ...db.all()[j.id] };
+          current = j.id; dirty = false; fillForm(rec); if (typeof vai === "function") vai("scheda");
+          try { await ritrovaFile(rec, (f.parents || [])[0]); } catch {}
+          renderList(); updateClear();
+          toast("Scheda riaperta: correggila e premi «Invia a Drive».");
+        } catch (e) { console.error(e); it.disabled = false; toast("Non riesco ad aprire questa scheda dal Drive."); }
+      });
+      list.appendChild(it);
+    }
+    bg.querySelector("[data-x]").addEventListener("click", () => bg.remove());
+    document.body.appendChild(bg);
+  }
+  $("#bDaDrive").addEventListener("click", correggiDalDrive);
   /* backup giornaliero dell'archivio, fatto al primo invio a Drive della giornata */
   async function backupGiornaliero(root) {
     const oggi = todayISO(); let last = ""; try { last = localStorage.getItem("rde_backup_day") || ""; } catch {}
