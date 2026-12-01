@@ -213,6 +213,17 @@ aside h2 { font-family: var(--display); font-weight: 600; font-size: 19px; margi
 .cphead > span + span { border-left: 1px dashed var(--line); }
 .oerow .x, .cprow .x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 20px; height: 44px; }
 .tc .chks { display: flex; flex-wrap: wrap; }
+.invbox { display: grid; gap: 12px; } .invgo { justify-self: start; text-decoration: none; }
+.invh { margin: 6px 0 0; font-size: 15px; color: var(--label); }
+.invlinee { display: flex; flex-wrap: wrap; gap: 8px; } .invl { text-decoration: none; }
+.invframe { width: 100%; height: 70vh; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.pair > .invrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; border-top: 1px dashed var(--line); font-size: 14px; }
+.invrow > span { color: var(--muted); }
+.invrow > .invpick { padding: 6px 12px; min-height: 36px; font-size: 14px; }
+.invov { position: fixed; inset: 0; z-index: 60; background: rgba(20, 10, 12, .55); display: grid; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); }
+.invov iframe { width: 100%; height: 100%; border: 0; border-radius: 14px; background: #fff; }
+.invov .invx { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 18px; background: #fff; }
+.invrow > a { color: var(--accent); font-weight: 700; text-decoration: none; }
 #lineeExtra > .lxrow { border-top: 2px solid var(--line); }
 .pair > .lxoe, .lxrow > .lxoe { grid-column: 1 / 3; border-top: 1px dashed var(--line); }
 .pair > .lxm, .lxrow > .lxm { grid-column: 3 / 5; border-top: 1px dashed var(--line); border-left: 1px dashed var(--line); }
@@ -1896,7 +1907,7 @@ function modulo(title, fields, okLabel) {   // piccola finestra con campi, resti
 }
 
 /* ---------- navigazione ---------- */
-const TABS = [["scheda", "Scheda"], ["dev", "Deviazioni"], ["fon", "Fonogrammi"], ["turno", "Turno"], ["rub", "Rubrica"]];
+const TABS = [["scheda", "Scheda"], ["dev", "Deviazioni"], ["fon", "Fonogrammi"], ["turno", "Turno"], ["rub", "Rubrica"], ["inv", "InVettura"]];
 let tabOra = "scheda";
 function vai(t) {
   tabOra = t;
@@ -1904,8 +1915,62 @@ function vai(t) {
   document.querySelectorAll(".tools > section").forEach((s) => (s.hidden = s.dataset.p !== t));
   const sch = t === "scheda";
   $("main").hidden = !sch; $("aside.archive").hidden = !sch; $(".tools").hidden = sch; $(".mbar").classList.toggle("off", !sch);
-  if (t === "dev") renderDev(); if (t === "fon") renderFon(); if (t === "turno") renderTurno(); if (t === "rub") renderRub();
+  if (t === "dev") renderDev(); if (t === "fon") renderFon(); if (t === "turno") renderTurno(); if (t === "rub") renderRub(); if (t === "inv") renderInv();
   window.scrollTo({ top: 0 });
+}
+/* InVettura: l'app dei mezzi in tempo reale, aperta solo quando serve */
+const INV_URL = "https://invettura.fili979.workers.dev/";
+const invLink = (linea) => INV_URL + (linea ? "#linea-" + encodeURIComponent(linea) : "");   // InVettura apre la linea da #linea-66
+const lineeScheda = () => { try { return [...new Set(tutteLinee(readForm().campi).map((x) => String(x.linea || "").toUpperCase()).filter(Boolean))]; } catch { return []; } };
+function renderInv() {
+  $("#invGo").href = INV_URL;
+  const L = lineeScheda(), box = $("#invLinee"); box.innerHTML = "";
+  if (!L.length) box.innerHTML = '<p class="muted">Nessuna linea nella scheda aperta.</p>';
+  for (const l of L) { const a = document.createElement("a"); a.className = "btn invl"; a.href = invLink(l); a.target = "_blank"; a.rel = "noopener"; a.textContent = "📍 Linea " + l; box.appendChild(a); }
+  const q = $("#invQui"); q.innerHTML = "";
+  if (FOTO_ON) {   // versione GitHub: si può anche aprire qui dentro
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Mostra qui dentro";
+    b.addEventListener("click", () => { q.innerHTML = '<iframe class="invframe" title="InVettura" loading="lazy" referrerpolicy="no-referrer"></iframe>'; q.firstChild.src = invLink(L[0] || ""); });
+    q.appendChild(b);
+  } else q.innerHTML = '<p class="muted small">Dentro Claude InVettura si apre in una finestra a parte.</p>';
+}
+/* nella scheda: scorciatoia per vedere le linee su InVettura */
+function invRow() {
+  const pr = $("#row_linea_orario .pair"); if (!pr) return;
+  let r = $("#invrow"); if (!r) { r = document.createElement("div"); r.id = "invrow"; r.className = "invrow"; pr.appendChild(r); }
+  const L = lineeScheda(); r.innerHTML = ""; r.hidden = !L.length && !FOTO_ON;
+  if (FOTO_ON) { const b = document.createElement("button"); b.type = "button"; b.className = "btn invpick"; b.textContent = "📍 Prendi dalla mappa"; b.addEventListener("click", () => prendiDallaMappa()); r.appendChild(b); }
+  if (!L.length) return;
+  const sp = document.createElement("span"); sp.textContent = "Vedi su InVettura:"; r.appendChild(sp);
+  for (const l of L) { const a = document.createElement("a"); a.href = invLink(l); a.target = "_blank"; a.rel = "noopener"; a.textContent = "📍 " + l; r.appendChild(a); }
+}
+/* versione GitHub: InVettura sopra la scheda, si tocca una vettura e i suoi dati vanno nel blocco linea */
+function prendiDallaMappa() {
+  const c0 = readForm().campi, L = tutteLinee(c0), vuota = L.find((x) => !x.vettura);
+  const lin = (vuota && vuota.linea) || "";
+  const bg = document.createElement("div"); bg.className = "invov"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true"); bg.setAttribute("aria-label", "Scegli la vettura su InVettura");
+  const fr = document.createElement("iframe"); fr.title = "InVettura"; fr.allow = "geolocation";
+  fr.src = INV_URL + "?pick=1" + (lin ? "#linea-" + encodeURIComponent(lin) : "");
+  const x = document.createElement("button"); x.type = "button"; x.className = "btn invx"; x.textContent = "Chiudi";
+  bg.append(fr, x); document.body.appendChild(bg);
+  const chiudi = () => { window.removeEventListener("message", onMsg); bg.remove(); };
+  const onMsg = (e) => {
+    if (e.origin !== new URL(INV_URL).origin || !e.data || typeof e.data !== "object") return;
+    if (e.data.type === "invettura-close") return chiudi();
+    if (e.data.type !== "invettura-pick") return;
+    const d = e.data, r = readForm(), c = r.campi;
+    const linea = String(d.linea || "").toUpperCase(), vett = String(d.vettura || "");
+    const blocchi = [c, ...(c.linee_extra = c.linee_extra || [])];
+    let t = blocchi.find((b) => !b.vettura && (!b.linea || b.linea.toUpperCase() === linea)) || blocchi.find((b) => !b.vettura);
+    if (!t) { t = {}; c.linee_extra.push(t); }
+    if (linea) t.linea = linea; if (vett) t.vettura = vett;
+    if (!c.ora_evento && d.ora) c.ora_evento = d.ora;
+    if (t === c && !c.altezza_fermata && d.fermata) c.altezza_fermata = d.fermata + (d.fermataCodice ? " (" + d.fermataCodice + ")" : "");
+    fillForm(r); onEdit(); chiudi();
+    toast("Presa dalla mappa: linea " + (linea || "?") + ", vettura " + (vett || "?") + (d.fermata ? " · " + d.fermataStato + " " + d.fermata : "") + ".");
+  };
+  window.addEventListener("message", onMsg);
+  x.addEventListener("click", chiudi);
 }
 function buildTools() {
   const nav = document.createElement("nav"); nav.className = "tabs"; nav.setAttribute("role", "tablist"); nav.setAttribute("aria-label", "Sezioni");
@@ -1914,6 +1979,11 @@ function buildTools() {
   nav.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => vai(b.dataset.t)));
   const box = document.createElement("div"); box.className = "tools"; box.hidden = true;
   box.innerHTML = `
+  <section data-p="inv" hidden><div class="card"><div class="ch"><h2>InVettura</h2><span class="hint">mezzi Atac in tempo reale</span></div>
+    <div class="pad invbox"><p class="muted">Tempi di attesa, mappa e vetture in linea. Si apre solo quando ti serve, così l’app resta leggera.</p>
+    <a class="btn primary invgo" id="invGo" target="_blank" rel="noopener">Apri InVettura ↗</a>
+    <h3 class="invh">Linee della scheda aperta</h3><div class="invlinee" id="invLinee"></div>
+    <div id="invQui"></div></div></div></section>
   <section data-p="dev" hidden><div class="card"><div class="ch"><h2>Archivio deviazioni</h2><button type="button" class="btn primary" id="devNew">+ Nuova</button></div>
     <div class="pad"><input type="search" class="search" id="qd" placeholder="Cerca linea, via, capolinea… (es. 338 Val d’Aosta)"></div>
     <p class="pad muted" style="padding-top:0">Ogni deviazione scritta in una scheda viene salvata qui da sola. La riusi con un tocco.</p><div id="devlist"></div></div></section>
@@ -2397,9 +2467,9 @@ function lineeDeviate() {
   const nv = tok.join(", "); if (nv !== li.value) { li.value = nv; return true; } return false;
 }
 const _onEditLI = onEdit;
-onEdit = function () { _onEditLI(); clearTimeout(onEdit.tli); onEdit.tli = setTimeout(() => { if (lineeDeviate()) _onEditLI(); }, 350); };
+onEdit = function () { _onEditLI(); clearTimeout(onEdit.tli); onEdit.tli = setTimeout(() => { if (lineeDeviate()) _onEditLI(); try { invRow(); } catch {} }, 350); };
 const _fillFormLI = fillForm;
-fillForm = function (rec) { _fillFormLI(rec); const li = $("#f_linee_interessate"); if (li) li.dataset.auto = JSON.stringify([...new Set(((rec && rec.campi.dev_list) || []).map((d) => d.linea).filter(Boolean))]); };
+fillForm = function (rec) { _fillFormLI(rec); try { invRow(); } catch {} const li = $("#f_linee_interessate"); if (li) li.dataset.auto = JSON.stringify([...new Set(((rec && rec.campi.dev_list) || []).map((d) => d.linea).filter(Boolean))]); };
 /* fine evento (accanto all'ora) e operatori delle schede vecchie */
 const _readFormFE = readForm;
 readForm = function () { const r = _readFormFE(); const fe = $("#f_fine_evento"); if (fe) r.campi.fine_evento = fe.value; return r; };
