@@ -213,6 +213,22 @@ aside h2 { font-family: var(--display); font-weight: 600; font-size: 19px; margi
 .cphead > span + span { border-left: 1px dashed var(--line); }
 .oerow .x, .cprow .x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 20px; height: 44px; }
 .tc .chks { display: flex; flex-wrap: wrap; }
+body.spopen { overflow: hidden; }
+.spov { position: fixed; inset: 0; z-index: 55; background: var(--bg, #f6f3f1); display: flex; flex-direction: column; gap: 14px; overflow: auto; padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); }
+.spov .sphead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.spov h2 { margin: 0; font-size: 26px; line-height: 1.1; color: var(--accent, #910021); }
+.spov small { color: var(--muted); font-size: 13px; }
+.spgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.spbtn { display: grid; place-items: center; gap: 4px; min-height: 104px; border: 2px solid var(--accent, #910021); border-radius: 16px; background: #fff; color: var(--accent, #910021); font: inherit; font-weight: 700; font-size: 17px; line-height: 1.15; text-align: center; padding: 10px; cursor: pointer; }
+.spbtn b { font-size: 28px; line-height: 1; }
+.spbtn span { font-weight: 500; font-size: 13px; opacity: .85; }
+.spbtn.on { background: var(--accent, #910021); color: #fff; }
+.spbtn.off { opacity: .45; }
+.sptit { font-weight: 700; color: var(--label); margin: 2px 0 8px; }
+.sptipi { display: flex; flex-wrap: wrap; gap: 8px; }
+.sptipi button { border: 2px solid var(--accent, #910021); background: #fff; color: var(--accent, #910021); border-radius: 999px; padding: 10px 14px; font: inherit; font-weight: 700; font-size: 15px; min-height: 44px; cursor: pointer; }
+.sptipi button.on { background: var(--accent, #910021); color: #fff; }
+.spgo { margin-top: auto; min-height: 56px; border-radius: 14px; border: 0; background: var(--accent, #910021); color: #fff; font: inherit; font-weight: 700; font-size: 18px; cursor: pointer; }
 .invbox { display: grid; gap: 12px; } .invgo { justify-self: start; text-decoration: none; }
 .invh { margin: 6px 0 0; font-size: 15px; color: var(--label); }
 .invlinee { display: flex; flex-wrap: wrap; gap: 8px; } .invl { text-decoration: none; }
@@ -617,6 +633,18 @@ const tuttiOE = (c) => lineeConOE(c).filter((x) => x.oe || x.matricola).map((x) 
 const itDate = (iso) => iso ? iso.split("-").reverse().join("/") : "";
 let db = null, downloads = null, records = [], current = null, dirty = false, saveTimer = null, saving = false;
 
+/* street + number from coordinates: OpenStreetMap first, Photon as backup; "" if both fail */
+let gpsCoords = "";
+async function indirizzoDa(lat, lon) {
+  const get = async (url, ms) => { const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms); try { const r = await fetch(url, { signal: ctl.signal }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(t); } };
+  const fmt = (via, n) => via ? (n ? via + " " + n : via) : "";
+  const j = await get("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=it&lat=" + lat + "&lon=" + lon, 10000);
+  if (j && j.address) { const a = j.address, v = fmt(a.road || a.pedestrian || a.square || a.footway, a.house_number); if (v) return v; }
+  const p = await get("https://photon.komoot.io/reverse?lang=it&lat=" + lat + "&lon=" + lon, 8000);
+  const f = p && p.features && p.features[0] && p.features[0].properties;
+  if (f) { const v = fmt(f.street || (f.type === "street" ? f.name : ""), f.housenumber); if (v) return v; }
+  return "";
+}
 /* optional: fills Luogo Evento with the phone's position — street address when available, coordinates otherwise */
 function useGPS(input, btn) {
   if (!navigator.geolocation) { toast("Posizione non disponibile su questo dispositivo: scrivi il luogo a mano."); return; }
@@ -624,17 +652,11 @@ function useGPS(input, btn) {
   const done = () => { btn.disabled = false; btn.textContent = label; };
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const lat = pos.coords.latitude.toFixed(5), lon = pos.coords.longitude.toFixed(5), coords = lat + ", " + lon;
-    let addr = "";
-    try {
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
-      const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=it&lat=" + lat + "&lon=" + lon, { signal: ctl.signal });
-      clearTimeout(t);
-      if (r.ok) { const j = await r.json(), a = j.address || {}; const via = [a.road || a.pedestrian || a.square, a.house_number].filter(Boolean).join(" "); addr = [via, a.suburb || a.quarter || a.neighbourhood].filter(Boolean).join(", "); }
-    } catch {}
-    const txt = addr ? addr + " (GPS " + coords + ")" : "GPS " + coords;
-    input.value = input.value.trim() ? input.value.trim() + " – " + txt : txt;
+    const addr = await indirizzoDa(lat, lon);
+    input.dataset.gps = coords; gpsCoords = coords;
+    if (addr) input.value = input.value.trim() ? input.value.trim() + " – " + addr : addr;
     onEdit(); done();
-    toast(addr ? "Posizione inserita: controllala e correggila se serve." : "Inserite le coordinate GPS: aggiungi la via a mano.");
+    toast(addr ? "Indirizzo inserito: controllalo e correggilo se serve." : "Indirizzo non trovato: scrivilo a mano.");
   }, (err) => {
     done();
     toast(err.code === 1 ? "Permesso alla posizione negato: scrivi il luogo a mano." : "Posizione non rilevata: scrivi il luogo a mano.");
@@ -2471,6 +2493,10 @@ onEdit = function () { _onEditLI(); clearTimeout(onEdit.tli); onEdit.tli = setTi
 const _fillFormLI = fillForm;
 fillForm = function (rec) { _fillFormLI(rec); try { invRow(); } catch {} const li = $("#f_linee_interessate"); if (li) li.dataset.auto = JSON.stringify([...new Set(((rec && rec.campi.dev_list) || []).map((d) => d.linea).filter(Boolean))]); };
 /* fine evento (accanto all'ora) e operatori delle schede vecchie */
+const _readFormGPS = readForm;
+readForm = function () { const r = _readFormGPS(); if (gpsCoords) r.campi.luogo_gps = gpsCoords; return r; };
+const _fillFormGPS = fillForm;
+fillForm = function (rec) { gpsCoords = (rec && rec.campi.luogo_gps) || ""; _fillFormGPS(rec); };
 const _readFormFE = readForm;
 readForm = function () { const r = _readFormFE(); const fe = $("#f_fine_evento"); if (fe) r.campi.fine_evento = fe.value; return r; };
 const _fillFormFE = fillForm;
@@ -2560,6 +2586,55 @@ $("#bDelNo").addEventListener("click", () => { $("#confirmDel").classList.remove
 $("#bDelYes").addEventListener("click", del);
 document.querySelectorAll("[data-exp]").forEach((b) => b.addEventListener("click", () => runExport(b.dataset.exp)));
 $("#bExpAll")?.addEventListener("click", async () => { try { await exportAll(); } catch { toast("Esportazione non riuscita."); } });
+
+/* ---------- «Sul posto»: i primi dati con pochi tocchi, all'inizio di ogni scheda nuova ---------- */
+function sulPosto() {
+  if ($(".spov") || tabOra !== "scheda") return;
+  const ov = document.createElement("div"); ov.className = "spov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Sul posto");
+  const tipi = (FIELDS.find((f) => f.k === "tipo_evento").options || []).slice().sort((a, b) => a.localeCompare(b, "it"));
+  ov.innerHTML = '<div class="sphead"><div><h2>Sul posto</h2><small>Nuova scheda · ' + esc(itDate($("#f_data").value || todayISO())) + '</small></div><button type="button" class="btn" data-sp="salta">Salta</button></div>' +
+    '<div class="spgrid">' +
+    '<button type="button" class="spbtn" data-sp="ora"><b>⏱</b>Inizio<span></span></button>' +
+    '<button type="button" class="spbtn" data-sp="gps"><b>📍</b>Luogo dal GPS<span></span></button>' +
+    '<button type="button" class="spbtn" data-sp="mappa"><b>🚌</b>Prendi dalla mappa<span></span></button>' +
+    '<button type="button" class="spbtn" data-sp="foto"><b>📷</b>Foto<span></span></button></div>' +
+    '<div><div class="sptit">Tipo evento</div><div class="sptipi">' + tipi.map((t) => '<button type="button" data-tipo="' + esc(t) + '">' + esc(t) + "</button>").join("") + '<button type="button" data-tipo="__altro">Altro…</button></div></div>' +
+    '<button type="button" class="spgo" data-sp="vai">Continua nella scheda →</button>';
+  document.body.appendChild(ov); document.body.classList.add("spopen");
+  const lab = (k, txt, on) => { const b = ov.querySelector('[data-sp="' + k + '"]'); b.querySelector("span").textContent = txt; b.classList.toggle("on", !!on); };
+  const agg = () => {
+    const c = readForm().campi, L = tutteLinee(c).find((x) => x.linea || x.vettura);
+    lab("ora", c.ora_evento ? c.ora_evento + " ✓" : "tocca per l’ora di adesso", c.ora_evento);
+    lab("gps", c.luogo_evento ? String(c.luogo_evento).split(",")[0].replace(/\s*\(GPS[^)]*\)/, "") + " ✓" : "via e civico dove sei", c.luogo_evento);
+    lab("mappa", L ? [L.linea, L.vettura && "vett. " + L.vettura].filter(Boolean).join(" · ") + " ✓" : (FOTO_ON ? "linea e vettura da InVettura" : "solo nell’app su GitHub"), L);
+    const nf = (typeof fotoState !== "undefined" && fotoState) ? fotoState.length : 0;
+    lab("foto", FOTO_ON ? (nf ? nf + (nf === 1 ? " foto ✓" : " foto ✓") : "nessuna") : "solo nell’app su GitHub", nf);
+    ov.querySelectorAll("[data-tipo]").forEach((b) => b.classList.toggle("on", b.dataset.tipo === c.tipo_evento));
+    if (!FOTO_ON) { ov.querySelector('[data-sp="mappa"]').classList.add("off"); ov.querySelector('[data-sp="foto"]').classList.add("off"); }
+  };
+  const chiudi = () => { clearInterval(tm); ov.remove(); document.body.classList.remove("spopen"); };
+  const tm = setInterval(agg, 800);
+  ov.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sp],[data-tipo]"); if (!b) return;
+    const k = b.dataset.sp, t = b.dataset.tipo;
+    if (t) {
+      const sel = $("#f_tipo_evento");
+      if (t === "__altro") { chiudi(); sel.value = "__altro"; sel.dispatchEvent(new Event("change", { bubbles: true })); const a = $("#f_tipo_evento_altro"); (a || sel).focus(); return; }
+      sel.value = t; sel.dispatchEvent(new Event("change", { bubbles: true })); onEdit();
+    }
+    if (k === "ora") { const d = new Date(), el = $("#f_ora_evento"); el.value = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); onEdit(); }
+    if (k === "gps") { const g = $("#row_luogo_evento .gps"); if (g) { lab("gps", "cerco la posizione…", false); g.click(); } }
+    if (k === "mappa") { if (FOTO_ON) prendiDallaMappa(); else toast("Prendere la vettura dalla mappa funziona nell’app su GitHub."); }
+    if (k === "foto") { const i = $("#fotoAdd input[type=file]"); if (FOTO_ON && i) i.click(); else toast("Le foto si aggiungono nell’app su GitHub."); }
+    if (k === "salta" || k === "vai") { chiudi(); window.scrollTo({ top: 0 }); }
+    agg();
+  });
+  agg();
+}
+const _newSheetSP = newSheet;
+newSheet = async function () { await _newSheetSP(); sulPosto(); };
+$("#bNew").addEventListener("click", () => setTimeout(sulPosto, 80));
+setTimeout(() => { try { if (!current && isBlank(readForm())) sulPosto(); } catch {} }, 900);
 
 /* ---------- archivio locale (GitHub Pages) ---------- */
 const STORE = "rde_eventi_v1";
