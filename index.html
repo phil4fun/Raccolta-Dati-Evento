@@ -654,7 +654,13 @@ function useGPS(input, btn) {
     const lat = pos.coords.latitude.toFixed(5), lon = pos.coords.longitude.toFixed(5), coords = lat + ", " + lon;
     const addr = await indirizzoDa(lat, lon);
     input.dataset.gps = coords; gpsCoords = coords;
-    if (addr) input.value = input.value.trim() ? input.value.trim() + " – " + addr : addr;
+    if (addr) {
+      const cur = input.value.trim(), prev = input.dataset.gpsAddr || "";
+      if (!cur || cur === prev) input.value = addr;                      // empty or only the old GPS address: replace
+      else if (prev && cur.includes(prev)) input.value = cur.replace(prev, addr); // keep what was typed, swap the address
+      else if (!cur.includes(addr)) input.value = cur + " – " + addr;      // typed text: add the address once
+      input.dataset.gpsAddr = addr;
+    }
     onEdit(); done();
     toast(addr ? "Indirizzo inserito: controllalo e correggilo se serve." : "Indirizzo non trovato: scrivilo a mano.");
   }, (err) => {
@@ -2496,7 +2502,7 @@ fillForm = function (rec) { _fillFormLI(rec); try { invRow(); } catch {} const l
 const _readFormGPS = readForm;
 readForm = function () { const r = _readFormGPS(); if (gpsCoords) r.campi.luogo_gps = gpsCoords; return r; };
 const _fillFormGPS = fillForm;
-fillForm = function (rec) { gpsCoords = (rec && rec.campi.luogo_gps) || ""; _fillFormGPS(rec); };
+fillForm = function (rec) { gpsCoords = (rec && rec.campi.luogo_gps) || ""; _fillFormGPS(rec); const l = $("#f_luogo_evento"); if (l) l.dataset.gpsAddr = ""; };
 const _readFormFE = readForm;
 readForm = function () { const r = _readFormFE(); const fe = $("#f_fine_evento"); if (fe) r.campi.fine_evento = fe.value; return r; };
 const _fillFormFE = fillForm;
