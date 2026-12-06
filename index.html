@@ -2131,6 +2131,7 @@ function addTurno(tipo, testo, sub, key, ora, soloAgg) {
   LS.set(TUR_K, T);
 }
 function updTurnoBadge() { const b = $("#turnoBadge"); if (b) b.hidden = !turno().attivo; }
+const SERV_REG = "Controllo del territorio. Servizio regolare";
 function riepTurno() {
   const T = turno(); if (!T.voci.length) return "Nessuna voce nel diario del turno.";
   // voci vecchie senza chiave: dello stesso fonogramma scritto a più riprese tiene solo l'ultima
@@ -2138,7 +2139,7 @@ function riepTurno() {
   const ev = voci.filter((v) => v.t === "ev").length, fo = [...new Set(voci.filter((v) => v.t === "fo").map((v) => v.testo.replace(/^Fonogramma\s*/, "").split(/\s/)[0]))];
   return "Turno del " + itDate(T.data || todayISO()) + (T.nome ? " · " + T.nome : "") + " · settore " + (getProfile().settore || "Nord") + "\n\n" +
     voci.map((v) => v.ora + "  " + v.testo + (v.sub && v.t !== "no" && !(v.t === "st" && v.testo === "Inizio turno") ? " – " + v.sub : "")).join("\n") +
-    "\n\nEventi: " + ev + " · Fonogrammi: " + (fo.length ? fo.join(", ") : "nessuno");
+    (ev ? "" : "\n\n" + SERV_REG) + "\n\nEventi: " + ev + " · Fonogrammi: " + (fo.length ? fo.join(", ") : "nessuno");
 }
 /* a scheda deleted by hand also leaves the shift diary (current shift and closed ones) */
 function togliDalTurno(rec, id) {
@@ -2150,7 +2151,7 @@ function togliDalTurno(rec, id) {
       const righe = st.testo.split("\n"), keep = righe.filter((r) => !(/^\d\d:\d\d\s+Evento:/.test(r) && r.includes(code)));
       if (keep.length === righe.length) return;
       const ev = keep.filter((r) => /^\d\d:\d\d\s+Evento:/.test(r)).length;
-      st.testo = keep.join("\n").replace(/Eventi: \d+/, "Eventi: " + ev); ch = true;
+      st.testo = keep.join("\n").replace(/Eventi: \d+/, "Eventi: " + ev); if (!ev && !st.testo.includes(SERV_REG)) st.testo = st.testo.replace(/\n*Eventi: /, "\n\n" + SERV_REG + "\n\nEventi: "); ch = true;
     });
     if (ch) { LS.set(TUR_K, T); if ($("#turnoBar")) renderTurno(); }
   } catch {}
