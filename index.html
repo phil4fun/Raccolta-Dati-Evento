@@ -1119,7 +1119,7 @@ function renderList() {
 async function del() {
   $("#confirmDel").classList.remove("on"); $("#bDel").hidden = false;
   if (!current) { fillForm(null); dirty = false; return; }
-  try { if (window.delFotoRecord) await window.delFotoRecord(records.find((x) => x.id === current)); await db.doc("eventi/" + current).delete(); toast("Scheda eliminata."); current = null; dirty = false; fillForm(null); status("Nuova scheda"); }
+  try { if (window.delFotoRecord) await window.delFotoRecord(records.find((x) => x.id === current)); togliDalTurno(records.find((x) => x.id === current), current); await db.doc("eventi/" + current).delete(); toast("Scheda eliminata."); current = null; dirty = false; fillForm(null); status("Nuova scheda"); }
   catch { toast("Non sono riuscito a eliminare la scheda."); }
 }
 
@@ -1519,7 +1519,7 @@ async function resetSheet() {
   const okk = await ask("Ripulire la scheda?", "Tutti i campi verranno svuotati" + (inArch ? " e questa scheda sarà tolta dall’archivio" : "") + ". Non si può annullare.", [["Annulla", false], ["Sì, ripulisci", true, true]]);
   if (!okk) return;
   clearTimeout(saveTimer);
-  if (inArch && db) { try { if (window.delFotoRecord) await window.delFotoRecord(records.find((x) => x.id === current)); await db.doc("eventi/" + current).delete(); } catch {} }
+  if (inArch && db) { try { if (window.delFotoRecord) await window.delFotoRecord(records.find((x) => x.id === current)); togliDalTurno(records.find((x) => x.id === current), current); await db.doc("eventi/" + current).delete(); } catch {} }
   current = null; dirty = false; fillForm(null);
   status(db ? "Scheda ripulita" : "Archivio non raggiungibile", db ? "ok" : "warn");
   window.scrollTo({ top: 0 }); toast("Scheda ripulita.");
@@ -2140,6 +2140,23 @@ function riepTurno() {
     voci.map((v) => v.ora + "  " + v.testo + (v.sub && v.t !== "no" && !(v.t === "st" && v.testo === "Inizio turno") ? " – " + v.sub : "")).join("\n") +
     "\n\nEventi: " + ev + " · Fonogrammi: " + (fo.length ? fo.join(", ") : "nessuno");
 }
+/* a scheda deleted by hand also leaves the shift diary (current shift and closed ones) */
+function togliDalTurno(rec, id) {
+  try {
+    const T = turno(); let ch = false;
+    const n = T.voci.length; T.voci = T.voci.filter((v) => v.k !== "ev:" + id && v.k !== "fo:" + id); if (T.voci.length !== n) ch = true;
+    const code = rec && rec.campi && rec.campi.progressivo;
+    if (code) (T.storico || []).forEach((st) => {
+      const righe = st.testo.split("\n"), keep = righe.filter((r) => !(/^\d\d:\d\d\s+Evento:/.test(r) && r.includes(code)));
+      if (keep.length === righe.length) return;
+      const ev = keep.filter((r) => /^\d\d:\d\d\s+Evento:/.test(r)).length;
+      st.testo = keep.join("\n").replace(/Eventi: \d+/, "Eventi: " + ev); ch = true;
+    });
+    if (ch) { LS.set(TUR_K, T); if ($("#turnoBar")) renderTurno(); }
+  } catch {}
+}
+/* one-off: the 06/12 event deleted before this fix (RDE-2026-0009) leaves the closed shift */
+setTimeout(() => { try { if (LS.get("rde_fix_0009", false) || !db) return; if (!records.some((r) => r.campi.progressivo === "RDE-2026-0009")) togliDalTurno({ campi: { progressivo: "RDE-2026-0009" } }, "-"); LS.set("rde_fix_0009", true); } catch {} }, 4000);
 /* ---------- elenco turni per «Inizia turno» ---------- */
 const TURNI_LISTA = [   // [nome, inizio] — durata 6h30; null = orario libero
   ["MANIFESTAZIONE", null], ["N1 bussolotto", "17:40"], ["N1 mattina", "05:20"], ["N1 seminotte", "11:30"], ["N2 seminotte", "12:30"],
@@ -2147,12 +2164,20 @@ const TURNI_LISTA = [   // [nome, inizio] — durata 6h30; null = orario libero
   ["N5 mattina", "07:30"], ["RMS mattina", "04:40"], ["STADIO", null]];
 function piu630(h) { const [a, b] = h.split(":").map(Number); const m = (a * 60 + b + 390) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
 function etichettaTurno(n, h) { return h ? n + " (" + h + "–" + piu630(h) + ")" : n + " (orario libero)"; }
+/* menu: one group per settore (N1…N5, RMS) sorted by start time, then the free-time ones */
+function opzioniTurni() {
+  const gr = {};
+  TURNI_LISTA.forEach(([n, h], i) => { const g = h ? n.split(" ")[0] : "Orario libero"; (gr[g] = gr[g] || []).push([n, h, i]); });
+  const nomi = Object.keys(gr).filter((g) => g !== "Orario libero").sort((x, y) => x.localeCompare(y, "it", { numeric: true }));
+  if (gr["Orario libero"]) nomi.push("Orario libero");
+  return nomi.map((g) => '<optgroup label="' + esc(g) + '">' + gr[g].sort((x, y) => (x[1] || "").localeCompare(y[1] || "") || x[0].localeCompare(y[0])).map(([n, h, i]) => '<option value="' + i + '">' + esc(etichettaTurno(n, h)) + "</option>").join("") + "</optgroup>").join("");
+}
 function scegliTurno() {
   return new Promise((ok) => {
     const bg = document.createElement("div"); bg.className = "modal"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true");
     bg.innerHTML = '<div class="mbox ragbox"><h3>Inizia turno</h3>' +
       '<div class="ragf"><label for="tSel">Turno</label><select id="tSel"><option value="">— scegli —</option>' +
-      TURNI_LISTA.map(([n, h], i) => '<option value="' + i + '">' + esc(etichettaTurno(n, h)) + "</option>").join("") + '<option value="altro">Altro…</option></select></div>' +
+      opzioniTurni() + '<option value="altro">Altro…</option></select></div>' +
       '<div class="ragf" id="tOre" hidden><label>Orario</label><div class="tore"><input id="tDa" type="time" aria-label="Dalle"><span>–</span><input id="tA" type="time" aria-label="Alle"></div></div>' +
       '<div class="ragf" id="tAlt" hidden><label for="tAltro">Quale turno</label><input id="tAltro" type="text" placeholder="es. GES-RGR seminotte 11:00–17:30"></div>' +
       '<div class="mbtns"><button type="button" class="btn" data-x="0">Annulla</button><button type="button" class="btn primary" data-x="1">Inizia</button></div></div>';
@@ -2594,8 +2619,12 @@ document.querySelectorAll("[data-exp]").forEach((b) => b.addEventListener("click
 $("#bExpAll")?.addEventListener("click", async () => { try { await exportAll(); } catch { toast("Esportazione non riuscita."); } });
 
 /* ---------- «Sul posto»: i primi dati con pochi tocchi, all'inizio di ogni scheda nuova ---------- */
+function eventoInCorso() {
+  const ieri = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  return records.some((r) => r.id !== current && isOpen(r) && String(r.data || "") >= ieri);
+}
 function sulPosto() {
-  if ($(".spov") || tabOra !== "scheda") return;
+  if ($(".spov") || tabOra !== "scheda" || eventoInCorso()) return;
   const ov = document.createElement("div"); ov.className = "spov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Sul posto");
   const tipi = (FIELDS.find((f) => f.k === "tipo_evento").options || []).slice().sort((a, b) => a.localeCompare(b, "it"));
   ov.innerHTML = '<div class="sphead"><div><h2>Sul posto</h2><small>Nuova scheda · ' + esc(itDate($("#f_data").value || todayISO())) + '</small></div><button type="button" class="btn" data-sp="salta">Salta</button></div>' +
