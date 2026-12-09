@@ -2768,7 +2768,9 @@ function eventoInCorso() {
   const ieri = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   return records.some((r) => r.id !== current && isOpen(r) && String(r.data || "") >= ieri);
 }
+const SP_AUTO = false; /* «Sul posto» in stand-by: true per riattivarla */
 function sulPosto() {
+  if (!SP_AUTO) return;
   if ($(".spov") || tabOra !== "scheda" || eventoInCorso()) return;
   const ov = document.createElement("div"); ov.className = "spov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Sul posto");
   const tipi = (FIELDS.find((f) => f.k === "tipo_evento").options || []).slice().sort((a, b) => a.localeCompare(b, "it"));
