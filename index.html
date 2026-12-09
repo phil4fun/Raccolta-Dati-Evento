@@ -114,6 +114,14 @@ h1 { font-family: var(--display); font-weight: 600; font-size: 27px; color: var(
 .tc label.chk { display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 14px; white-space: nowrap; cursor: pointer; border-left: 1px dashed var(--line); min-height: 44px; }
 .tc label.chk input, .carro label.chk input { width: 20px; height: 20px; min-height: 0; padding: 0; accent-color: var(--accent); }
 .carro { display: grid; align-items: center; border-bottom: 1px dashed var(--line); }
+.carro.pcard { grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; position: relative; }
+.carro.pcard input, .carro.pcard select { border: 1px solid var(--line) !important; border-radius: 8px; background: #fff; min-width: 0; }
+.carro.pcard .wide, .carro.pcard .cell.wide { grid-column: 1 / -1; }
+.carro.pcard .cell.wide { display: grid; gap: 6px; grid-column: auto; }
+.carro.pcard { display: grid !important; }
+.carro.pcard > * { order: 0 !important; flex: none !important; width: auto !important; }
+.carro.pcard .x { grid-column: 1 / -1; height: 36px; font-size: 14px; text-align: right; width: 100% !important; }
+@media (max-width: 700px) { .carro.pcard { grid-template-columns: 1fr; } }
 .carro select { border-left: 1px dashed var(--line); }
 .carro label.chk { display: flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 13.5px; color: var(--ink); white-space: nowrap; cursor: pointer; min-height: 44px; }
 .carro span { font-size: 13px; color: var(--muted); padding: 0 2px 0 8px; }
@@ -558,7 +566,7 @@ const SEZIONI = { tipo_evento: "Evento e mezzo Atac", auto_privata: "Terzo coinv
 const ORARI = (c) => [c.dalle && "dalle " + c.dalle, c.alle && "alle " + c.alle];
 const FIELDS = [
   /* 1. l'evento e il mezzo Atac */
-  { k: "tipo_evento", l: "Tipo Evento", t: "choice", options: ["Atto vandalico", "Collisione", "Congestione stradale", "Danni al materiale aziendale", "Imbrattamento vettura", "Incidente coinvolti", "Incidente terzi", "Ingombro stradale", "Malore conducente", "Malore passeggero", "Ripristino fermata", "Spostamento fermata", "Urto"], altro: true },
+  { k: "tipo_evento", l: "Tipo Evento", t: "choice", options: ["Atto vandalico", "Collisione", "Congestione stradale", "Danni al materiale aziendale", "Imbrattamento vettura", "Incidente coinvolti", "Incidente terzi", "Ingombro stradale", "Malore conducente", "Malore passeggero", "Passeggero contuso", "Ripristino fermata", "Spostamento fermata", "Urto"], altro: true },
   { k: "ora_evento", l: "Ora Evento (inizio / fine)", t: "time" },
   { k: "luogo_evento", l: "Luogo Evento", ph: "Via / piazza, civico o incrocio, direzione", gps: true },
   { k: "altezza_fermata", l: "Altezza fermata", ph: "Nome o codice della fermata" },
@@ -569,6 +577,12 @@ const FIELDS = [
   { k: "condotta", l: "Condotta" },
   { k: "documento", l: "Documento", t: "choice", options: ["Carta d’identità", "Passaporto", "Patente"], altro: true },
   { k: "assicurazione", l: "Assicurazione" },
+  { k: "persone", l: "Persone coinvolte", t: "multi", store: "persone_list", add: "+ Aggiungi persona", item: "persona", card: true, vuoto: true,
+    cols: [{ k: "cognome", ph: "Cognome" }, { k: "nome", ph: "Nome" }, { k: "nascita", ph: "Data di nascita", num: true }, { k: "luogo", ph: "Luogo di nascita" },
+           { k: "residenza", ph: "Residenza (via, civico, città)", wide: true }, { k: "doc", type: "select", ph: "Documento", options: ["Carta d’identità", "Passaporto", "Patente"], altro: true },
+           { k: "docnum", ph: "Numero documento", upper: true }],
+    fmt: (c) => [[c.cognome, c.nome].filter(Boolean).join(" ") || "persona", c.nascita && "nato/a il " + c.nascita + (c.luogo ? " a " + c.luogo : ""), !c.nascita && c.luogo && "nato/a a " + c.luogo,
+      c.residenza && "residente in " + c.residenza, (c.doc || c.docnum) && [c.doc || "documento", c.docnum && "n. " + c.docnum].filter(Boolean).join(" ")].filter(Boolean).join(", ") },
   /* 3. i danni */
   { k: "danni_atac", l: "Danni Atac" },
   { k: "danni_veicolo", l: "Danni Veicolo" },
@@ -894,6 +908,8 @@ function addRow(f, box, c) {
     } else {
       inp = document.createElement("input"); inp.type = col.type || "text"; inp.placeholder = col.ph || ""; inp.value = c[col.k] || "";
       if (col.upper) inp.autocapitalize = "characters";
+    if (col.num) { inp.inputMode = "numeric"; inp.addEventListener("blur", () => { const d = inp.value.replace(/\D/g, ""); if (d.length === 8) { inp.value = d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4); onEdit(); } }); }
+    if (col.wide) inp.classList.add("wide");
       inp.addEventListener("input", onEdit); tpl.push(col.type === "time" ? "minmax(92px, 0.8fr)" : (col.w || "minmax(0, 1fr)"));
     }
     inp.dataset.k = col.k; inp.setAttribute("aria-label", (col.ph || col.pre || col.label) + " " + f.item + " " + n);
@@ -902,9 +918,9 @@ function addRow(f, box, c) {
     if (col.type === "time") { const nb = nowBtn(inp); nb.textContent = "⏱"; nb.classList.add("ico"); row.appendChild(nb); tpl.push("40px"); }
   }
   const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "×"; x.title = "Togli questa riga"; x.setAttribute("aria-label", "Togli " + f.item + " " + n);
-  x.addEventListener("click", () => { row.remove(); if (!box.querySelector(".carro")) addRow(f, box, {}); onEdit(); });
+  x.addEventListener("click", () => { row.remove(); if (!box.querySelector(".carro") && !f.vuoto) addRow(f, box, {}); onEdit(); });
   row.appendChild(x); tpl.push("36px");
-  row.style.gridTemplateColumns = tpl.join(" ");
+  if (f.card) { row.classList.add("pcard"); x.textContent = "× Togli persona"; } else row.style.gridTemplateColumns = tpl.join(" ");
   box.insertBefore(row, box.querySelector(".add"));
 }
 /* una deviazione: linea, orari e percorso */
@@ -1009,7 +1025,7 @@ function fillForm(rec) {
     else if (f.t === "multi") {
       el.querySelectorAll(".carro").forEach((r) => r.remove());
       const old = f.legacy ? f.legacy(c) : (val ? { [f.cols[0].k]: val } : null);
-      const list = (c[f.store] && c[f.store].length) ? c[f.store] : [old || {}];
+      const list = (c[f.store] && c[f.store].length) ? c[f.store] : old ? [old] : f.vuoto ? [] : [{}];
       list.forEach((x) => addRow(f, el, x));
     }
     else if (f.t === "pair") {
@@ -1166,6 +1182,12 @@ async function makePDF(rec) {
       const f = FIELDS[d.row.index];
       if (d.row.index % 2 === 0) d.cell.styles.fillColor = BAND;
       if (TALL.has(f.k)) d.cell.styles.minCellHeight = 40;
+      /* the fillable box wraps a bit tighter than the table: leave room for every line, plus one spare */
+      if (d.column.index === 1 && editable) {
+        const t = pdfText(disp(rec, f)); if (t) { doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
+          const n = t.split("\n").reduce((a, r) => a + Math.max(1, doc.splitTextToSize(r, 376 - 28).length), 0);
+          if (n > 1 || t.length > 60) d.cell.styles.minCellHeight = Math.max(d.cell.styles.minCellHeight || 0, (n + 1) * 11.5 + 8); }
+      }
       if (d.column.index === 1) { d.cell.styles.lineWidth = { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 }; d.cell.styles.textColor = [0, 0, 0]; }
       else if (d.row.index === 0) d.cell.styles.lineWidth = { top: 0.5 };
     },
@@ -1471,6 +1493,7 @@ const TIPO_FRASE = {
   "Congestione stradale": "rimaneva rallentata a causa di congestione stradale",
   "Malore passeggero": "segnalava il malore di un passeggero a bordo",
   "Malore conducente": "segnalava il malore dell’operatore d’esercizio",
+  "Passeggero contuso": "segnalava la presenza di un passeggero contuso a bordo",
   "Ripristino fermata": "segnalava il ripristino della fermata",
   "Spostamento fermata": "segnalava lo spostamento della fermata",
 };
@@ -1644,7 +1667,7 @@ const MOTIVO = {
   "Atto vandalico": "un atto vandalico da parte di ignoti", "Imbrattamento vettura": "l’imbrattamento di una vettura aziendale",
   "Danni al materiale aziendale": "danni al materiale aziendale", "Collisione": "una collisione", "Urto": "un urto",
   "Incidente terzi": "un incidente stradale tra terzi", "Incidente coinvolti": "un incidente stradale",
-  "Malore passeggero": "il malore di un passeggero", "Malore conducente": "il malore dell’operatore d’esercizio",
+  "Malore passeggero": "il malore di un passeggero", "Malore conducente": "il malore dell’operatore d’esercizio", "Passeggero contuso": "un passeggero contuso",
   "Ripristino fermata": "il ripristino di una fermata", "Spostamento fermata": "lo spostamento di una fermata",
 };
 const senzaPunto = (s) => String(s || "").trim().replace(/[.\s]+$/, "");
@@ -2412,6 +2435,7 @@ function testoEmailFono(rec) {
   });
   sez(LL.length > 1 ? "VETTURE COINVOLTE" : "VETTURA COINVOLTA", vet);
   if (dev) sez(DV.length > 1 ? "DEVIAZIONI" : "DEVIAZIONE", DV.length ? DV.map((d) => (d.linea ? "Linea " + d.linea : "Deviazione") + (d.dalle || d.alle ? ", " + [d.dalle && "dalle " + d.dalle, d.alle && "alle " + d.alle].filter(Boolean).join(" ") : "") + (d.percorso ? ": " + d.percorso : "")) : [c.deviazioni || "Sì"]);
+  { const fP = FIELDS.find((x) => x.k === "persone"); const v = fP && disp(rec, fP); sez("PERSONE COINVOLTE", v ? v.split("\n") : []); }
   sez("CORSE PERSE E LIMITATE", (c.corse_list && c.corse_list.length) ? c.corse_list.map(fraseCorse) : [c.corse_perse && (/^\d+$/.test(String(c.corse_perse).trim()) ? "Corse perse: " + c.corse_perse : c.corse_perse)]);
   const pre = { polizia_rc: "Polizia Roma Capitale, ", carro_attrezzi: "Carro attrezzi: ", ditta_lavori: "Ditta lavori: " };
   const inter = [];
