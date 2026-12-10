@@ -576,7 +576,7 @@ const SEZIONI = { tipo_evento: "Evento e mezzo Atac", auto_privata: "Terzo coinv
 const ORARI = (c) => [c.dalle && "dalle " + c.dalle, c.alle && "alle " + c.alle];
 const FIELDS = [
   /* 1. l'evento e il mezzo Atac */
-  { k: "tipo_evento", l: "Tipo Evento", t: "choice", options: ["Atto vandalico", "Attivazione estintore", "Collisione", "Congestione stradale", "Danni al materiale aziendale", "Disservizio temporaneo per guasto", "Distacco tensione rete aerea", "Imbrattamento vettura", "Incidente coinvolti", "Incidente terzi", "Ingombro stradale", "Intervento Forze dell’Ordine in vettura aziendale", "Malore conducente", "Malore passeggero", "Manifestazione", "Passeggero contuso", "Reclamo automobilista", "Ripristino fermata", "Ripristino fermata (digitalizzazione)", "Rilancio tensione rete aerea", "Spostamento temporaneo fermata", "Spostamento temporaneo fermata (digitalizzazione)", "Urto"], altro: true },
+  { k: "tipo_evento", l: "Tipo Evento", t: "choice", options: ["Atto vandalico", "Attivazione estintore", "Collisione", "Congestione stradale", "Danni al materiale aziendale", "Disservizio temporaneo per guasto", "Distacco tensione rete aerea", "Imbrattamento vettura", "Incidente coinvolti", "Incidente terzi", "Ingombro stradale", "Intervento Forze dell’Ordine in vettura aziendale", "Malore conducente", "Malore passeggero", "Manifestazione", "Passeggero contuso", "Reclamo automobilista", "Ripristino fermata", "Ripristino fermata (digitalizzazione)", "Rilancio tensione rete aerea", "Spostamento temporaneo fermata", "Spostamento temporaneo fermata (digitalizzazione)", "Spostamento temporaneo percorso", "Urto"], altro: true },
   { k: "ora_evento", l: "Ora Evento (inizio / fine)", t: "time" },
   { k: "luogo_evento", l: "Luogo Evento", ph: "Via / piazza, civico o incrocio, direzione", gps: true },
   { k: "altezza_fermata", l: "Altezza fermata", ph: "Nome o codice della fermata" },
@@ -1508,6 +1508,7 @@ const TIPO_FRASE = {
   "Incidente terzi": "rilevava un incidente tra terzi",
   "Incidente coinvolti": "rimaneva coinvolta in un incidente",
   "Ingombro stradale": "rimaneva bloccata al transito a causa di un ingombro",
+  "Spostamento temporaneo percorso": "segnalava lo spostamento temporaneo del percorso",
   "Attivazione estintore": "segnalava l’attivazione dell’estintore",
   "Disservizio temporaneo per guasto": "subiva un disservizio temporaneo per guasto",
   "Manifestazione": "rimaneva interessata da una manifestazione",
@@ -1694,7 +1695,7 @@ const MOTIVO = {
   "Atto vandalico": "un atto vandalico da parte di ignoti", "Imbrattamento vettura": "l’imbrattamento di una vettura aziendale",
   "Danni al materiale aziendale": "danni al materiale aziendale", "Collisione": "una collisione", "Urto": "un urto",
   "Incidente terzi": "un incidente stradale tra terzi", "Incidente coinvolti": "un incidente stradale",
-  "Malore passeggero": "il malore di un passeggero", "Attivazione estintore": "l’attivazione dell’estintore", "Disservizio temporaneo per guasto": "un disservizio temporaneo per guasto", "Manifestazione": "una manifestazione", "Reclamo automobilista": "il reclamo di un automobilista", "Distacco tensione rete aerea": "il distacco della tensione sulla rete aerea", "Rilancio tensione rete aerea": "il rilancio della tensione sulla rete aerea", "Intervento Forze dell’Ordine in vettura aziendale": "l’intervento delle Forze dell’Ordine in vettura aziendale", "Malore conducente": "il malore dell’operatore d’esercizio", "Passeggero contuso": "un passeggero contuso",
+  "Malore passeggero": "il malore di un passeggero", "Spostamento temporaneo percorso": "lo spostamento temporaneo del percorso", "Attivazione estintore": "l’attivazione dell’estintore", "Disservizio temporaneo per guasto": "un disservizio temporaneo per guasto", "Manifestazione": "una manifestazione", "Reclamo automobilista": "il reclamo di un automobilista", "Distacco tensione rete aerea": "il distacco della tensione sulla rete aerea", "Rilancio tensione rete aerea": "il rilancio della tensione sulla rete aerea", "Intervento Forze dell’Ordine in vettura aziendale": "l’intervento delle Forze dell’Ordine in vettura aziendale", "Malore conducente": "il malore dell’operatore d’esercizio", "Passeggero contuso": "un passeggero contuso",
   "Ripristino fermata": "il ripristino di una fermata", "Ripristino fermata (digitalizzazione)": "il ripristino di una fermata al termine dei lavori di digitalizzazione",
   "Spostamento temporaneo fermata": "lo spostamento temporaneo di una fermata", "Spostamento temporaneo fermata (digitalizzazione)": "lo spostamento temporaneo di una fermata per i lavori di digitalizzazione",
 };
