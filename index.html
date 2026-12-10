@@ -617,8 +617,8 @@ const FIELDS = [
     fmt: (c) => [c.targa || "targa n.d.", ...ORARI(c)].filter(Boolean).join(" – ") },
   { k: "ditta_lavori", l: "Ditta esecutrice lavori", t: "multi", store: "ditte", add: "+ Aggiungi ditta", item: "ditta",
     card: true, cols: [{ k: "nome", ph: "Nome ditta esecutrice" }, { k: "cf", ph: "Codice fiscale / P. IVA", upper: true }, { k: "sede", ph: "Sede legale (via, civico, CAP, città)", wide: true },
-      { k: "perconto", ph: "Lavori per conto di (es. ATAC S.p.a. o ditta appaltatrice)", wide: true }, { k: "determina", ph: "Determina dirigenziale (n° e data)", wide: true }],
-    fmt: (c) => [c.nome || "ditta n.d.", c.sede && "sede legale " + c.sede, c.cf && "C.F./P.IVA " + c.cf, c.perconto && "per conto di " + c.perconto, c.determina && "Determina dirigenziale " + c.determina].filter(Boolean).join(" – ") },
+      { k: "perconto", ph: "Lavori per conto di (es. ATAC S.p.a. o ditta appaltatrice)", wide: true }, { k: "determina", ph: "Determina dirigenziale (n° e data)", wide: true }, { k: "gruppo", ph: "Gruppo P.L. che ha emesso la determina (es. II Gruppo Parioli)", wide: true }],
+    fmt: (c) => [c.nome || "ditta n.d.", c.sede && "sede legale " + c.sede, c.cf && "C.F./P.IVA " + c.cf, c.perconto && "per conto di " + c.perconto, (c.determina || c.gruppo) && ["Determina dirigenziale", c.determina, c.gruppo && "emessa dal " + c.gruppo.replace(/^(dal|del|il)\s+/i, "")].filter(Boolean).join(" ")].filter(Boolean).join(" – ") },
   /* 5. effetti sul servizio */
   { k: "linee_interessate", l: "Linee interessate" },
   { k: "deviazioni", l: "Deviazioni", t: "yesno" },
