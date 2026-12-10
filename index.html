@@ -574,6 +574,7 @@ const TEMPLATE_DOCX = "UEsDBBQAAAAIAAAAIQDTJeI6wQEAAGMKAAATAAAAW0NvbnRlbnRfVHlwZ
 /* Fields in the order of the paper form. t: text | time | area | select (options come later, step by step). */
 const SEZIONI = { tipo_evento: "Evento e mezzo Atac", auto_privata: "Terzo coinvolto", danni_atac: "Danni", ambulanza: "Interventi", linee_interessate: "Effetti sul servizio", evento: "Descrizione e chiusura" };
 const ORARI = (c) => [c.dalle && "dalle " + c.dalle, c.alle && "alle " + c.alle];
+const PL_GRUPPI = ["1° Centro Storico", "1° Prati", "2° Parioli", "2° Sapienza", "3° Nomentano", "4° Tiburtino", "5° Prenestino", "5° Casilino", "6° Torri", "7° Tuscolano", "7° Appio", "8° Tintoretto", "9° Eur", "10° Mare", "11° Marconi", "12° Monteverde", "13° Aurelio", "14° Monte Mario", "15° Cassia", "GPIT – Pronto Intervento Traffico", "GSSU – Sicurezza Sociale Urbana"];
 const FIELDS = [
   /* 1. l'evento e il mezzo Atac */
   { k: "tipo_evento", l: "Tipo Evento", t: "choice", options: ["Atto vandalico", "Attivazione estintore", "Collisione", "Congestione stradale", "Danni al materiale aziendale", "Disservizio temporaneo per guasto", "Distacco tensione rete aerea", "Imbrattamento vettura", "Incidente coinvolti", "Incidente terzi", "Ingombro stradale", "Intervento Forze dell’Ordine in vettura aziendale", "Malore conducente", "Malore passeggero", "Manifestazione", "Passeggero contuso", "Reclamo automobilista", "Ripristino fermata", "Ripristino fermata (digitalizzazione)", "Rilancio tensione rete aerea", "Spostamento temporaneo fermata", "Spostamento temporaneo fermata (digitalizzazione)", "Spostamento temporaneo percorso", "Urto"], altro: true },
@@ -603,7 +604,7 @@ const FIELDS = [
            { k: "codice", type: "select", ph: "Codice", options: ["Bianco", "Verde", "Giallo", "Rosso"] }, { k: "rifiuta", type: "check", label: "Rifiuta" }],
     fmt: (c) => [c.numero ? "Amb. " + c.numero : "Ambulanza", ...ORARI(c), c.codice && "codice " + c.codice, c.rifiuta && "rifiuta"].filter(Boolean).join(" – ") },
   { k: "polizia_rc", l: "Polizia Roma Capitale", tpl: "Pattuglia/Gruppo", t: "multi", store: "polizie", add: "+ Aggiungi pattuglia", item: "pattuglia",
-    cols: [{ k: "gruppo", type: "select", ph: "Gruppo", options: ["1° Centro Storico", "1° Prati", "2° Parioli", "2° Sapienza", "3° Nomentano", "4° Tiburtino", "5° Prenestino", "5° Casilino", "6° Torri", "7° Tuscolano", "7° Appio", "8° Tintoretto", "9° Eur", "10° Mare", "11° Marconi", "12° Monteverde", "13° Aurelio", "14° Monte Mario", "15° Cassia", "GPIT – Pronto Intervento Traffico", "GSSU – Sicurezza Sociale Urbana"], altro: true }, { k: "pattuglia", ph: "Pattuglia" }, { k: "dalle", pre: "dalle", type: "time" }, { k: "alle", pre: "alle", type: "time" }],
+    cols: [{ k: "gruppo", type: "select", ph: "Gruppo", options: PL_GRUPPI, altro: true }, { k: "pattuglia", ph: "Pattuglia" }, { k: "dalle", pre: "dalle", type: "time" }, { k: "alle", pre: "alle", type: "time" }],
     legacy: (c) => (c.gruppo || c.pattuglia || c.ora_intervento) ? { gruppo: c.gruppo || "", pattuglia: c.pattuglia || "", dalle: c.ora_intervento || "" } : null,
     fmt: (c) => [c.gruppo || "Polizia Roma Capitale", c.pattuglia && "pattuglia " + c.pattuglia, ...ORARI(c)].filter(Boolean).join(" – ") },
   { k: "altre_forze", l: "Altre Forze dell’Ordine", tpl: "Ora Intervento", t: "multi", store: "forze", add: "+ Aggiungi pattuglia", item: "forza dell’ordine",
@@ -617,8 +618,8 @@ const FIELDS = [
     fmt: (c) => [c.targa || "targa n.d.", ...ORARI(c)].filter(Boolean).join(" – ") },
   { k: "ditta_lavori", l: "Ditta esecutrice lavori", t: "multi", store: "ditte", add: "+ Aggiungi ditta", item: "ditta",
     card: true, cols: [{ k: "nome", ph: "Nome ditta esecutrice" }, { k: "cf", ph: "Codice fiscale / P. IVA", upper: true }, { k: "sede", ph: "Sede legale (via, civico, CAP, città)", wide: true },
-      { k: "perconto", ph: "Lavori per conto di (es. ATAC S.p.a. o ditta appaltatrice)", wide: true }, { k: "determina", ph: "Determina dirigenziale (n° e data)", wide: true }, { k: "gruppo", ph: "Gruppo P.L. che ha emesso la determina (es. II Gruppo Parioli)", wide: true }],
-    fmt: (c) => [c.nome || "ditta n.d.", c.sede && "sede legale " + c.sede, c.cf && "C.F./P.IVA " + c.cf, c.perconto && "per conto di " + c.perconto, (c.determina || c.gruppo) && ["Determina dirigenziale", c.determina, c.gruppo && "emessa dal " + c.gruppo.replace(/^(dal|del|il)\s+/i, "")].filter(Boolean).join(" ")].filter(Boolean).join(" – ") },
+      { k: "perconto", ph: "Lavori per conto di (es. ATAC S.p.a. o ditta appaltatrice)", wide: true }, { k: "determina", ph: "Determina dirigenziale (n° e data)", wide: true }, { k: "gruppo", type: "select", ph: "Gruppo P.L. che ha emesso la determina", options: PL_GRUPPI, altro: true, wide: true }],
+    fmt: (c) => [c.nome || "ditta n.d.", c.sede && "sede legale " + c.sede, c.cf && "C.F./P.IVA " + c.cf, c.perconto && "per conto di " + c.perconto, (c.determina || c.gruppo) && ["Determina dirigenziale", c.determina, c.gruppo && "emessa dal " + c.gruppo.replace(/^(dal|del|il)\s+/i, "").replace(/^(\d+°)\s+(?!Gruppo)/, "$1 Gruppo ")].filter(Boolean).join(" ")].filter(Boolean).join(" – ") },
   /* 5. effetti sul servizio */
   { k: "linee_interessate", l: "Linee interessate" },
   { k: "deviazioni", l: "Deviazioni", t: "yesno" },
