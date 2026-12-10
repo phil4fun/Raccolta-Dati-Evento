@@ -1202,9 +1202,10 @@ async function makePDF(rec) {
       if (TALL.has(f.k)) d.cell.styles.minCellHeight = 40;
       /* the fillable box wraps a bit tighter than the table: leave room for every line, plus one spare */
       if (d.column.index === 1 && editable) {
-        const t = pdfText(disp(rec, f)); if (t) { doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
-          const n = t.split("\n").reduce((a, r) => a + Math.max(1, doc.splitTextToSize(r, 376 - 28).length), 0);
-          if (n > 1 || t.length > 60) d.cell.styles.minCellHeight = Math.max(d.cell.styles.minCellHeight || 0, (n + 1) * 11.5 + 8); }
+        /* some viewers (Google Drive) redraw the boxes at about 12 pt: size the box for that */
+        const t = pdfText(disp(rec, f)); if (t) { doc.setFont("helvetica", "normal"); doc.setFontSize(12);
+          const n = t.split("\n").reduce((a, r) => a + Math.max(1, doc.splitTextToSize(r, 376 - 16).length), 0);
+          if (n > 1 || t.length > 45) d.cell.styles.minCellHeight = Math.max(d.cell.styles.minCellHeight || 0, (n + 1) * 14 + 8); }
       }
       if (d.column.index === 1) { d.cell.styles.lineWidth = { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 }; d.cell.styles.textColor = [0, 0, 0]; }
       else if (d.row.index === 0) d.cell.styles.lineWidth = { top: 0.5 };
