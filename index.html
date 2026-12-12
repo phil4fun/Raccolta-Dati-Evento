@@ -520,6 +520,11 @@ body.spopen { overflow: hidden; }
 .themeb.sync { opacity: .75; } .themeb.sync.on { opacity: 1; background: rgba(255,255,255,.18); } .themeb.sync.err { background: #f2b705; color: #3b2a00; }
 .mbox .sy { font-size: 14.5px; }
 .horae{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.fcnt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 14px 4px}
+.fcnt .fc{border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);padding:10px 4px;display:grid;justify-items:center;gap:2px;font:inherit;color:inherit}
+.fcnt .fc b{font-size:26px;color:var(--accent);line-height:1.1}
+.fcnt .fc span{font-size:12px;color:var(--muted)}
+.fcnt .fc.ed{cursor:pointer}
 </style>
 </head>
 <body>
@@ -2165,12 +2170,32 @@ async function assegnaFono() {
   $("#f_fonogramma").value = n + L; onEdit(); registraFono(L, n, readForm()); await save(false); updFonoBtn();
   toast("Fonogramma " + n + L + " assegnato e registrato.");
 }
+/* ---------- contatore fonogrammi: oggi e mese dall'app, anno e totale correggibili a mano ---------- */
+const FCNT_K = "rde_fono_contatore";
+function contaFono(E) {
+  const oggi = todayISO(), anno = oggi.slice(0, 4), mese = oggi.slice(0, 7);
+  const uniq = [...new Map(E.map((f) => [f.num + "|" + f.data, f])).values()];
+  const n = (pre) => uniq.filter((f) => String(f.data || "").startsWith(pre)).length;
+  const C = LS.get(FCNT_K, {}), off = (k) => +(C[k] || 0);
+  const v = { oggi: n(oggi), mese: n(mese), anno: n(anno) + off("a" + anno), tot: uniq.length + off("tot") };
+  let el = $("#fcnt"); if (!el) { el = document.createElement("div"); el.id = "fcnt"; el.className = "fcnt"; $("#nexts").before(el); }
+  el.innerHTML = [["oggi", "Oggi"], ["mese", "Questo mese"], ["anno", "Anno " + anno], ["tot", "Totale"]].map(([k, l]) =>
+    '<button type="button" class="fc' + (k === "anno" || k === "tot" ? " ed" : "") + '" data-k="' + k + '"><b>' + v[k] + "</b><span>" + l + (k === "anno" || k === "tot" ? " ✎" : "") + "</span></button>").join("");
+  el.querySelectorAll(".fc.ed").forEach((b) => b.addEventListener("click", async () => {
+    const k = b.dataset.k, lab = k === "tot" ? "Fonogrammi fatti in totale" : "Fonogrammi fatti nell’anno " + anno;
+    const r = await modulo("Correggi il contatore", [{ l: lab, type: "number", v: String(v[k]) }], "Salva"); if (!r) return;
+    const x = parseInt(r[0], 10); if (isNaN(x) || x < 0) { toast("Scrivi un numero."); return; }
+    const C2 = LS.get(FCNT_K, {}), key = k === "tot" ? "tot" : "a" + anno;
+    C2[key] = x - (k === "tot" ? uniq.length : n(anno)); LS.set(FCNT_K, C2); renderFon(); toast("Contatore aggiornato.");
+  }));
+}
 function renderFon() {
   const nb = $("#nexts"); nb.innerHTML = '<p class="pad muted" style="margin:0">Il numero lo comunica il fonogrammista: scrivilo nella riga Fonogramma della scheda e comparirà qui. Per uno senza scheda usa «+ Registra».</p>';
   const box = $("#fonlist"); box.innerHTML = "";
   const E = records.filter((r) => String(r.campi.fonogramma || "").trim()).map((r) => ({ num: r.campi.fonogramma.trim().toUpperCase(), data: r.data, ora: r.campi.ora_evento || "", ogg: [r.campi.tipo_evento, r.campi.linea && "linea " + r.campi.linea, luogoPulito(r.campi).split(",")[0]].filter(Boolean).join(" – "), rec: r.id }))
     .concat(LS.get(FON_K, []).map((f) => ({ num: f.num + (f.l || ""), data: f.data, ora: f.ora, ogg: f.ogg, id: f.id })))
     .sort((x, y) => (y.data + y.ora).localeCompare(x.data + x.ora));
+  contaFono(E);
   if (!E.length) { box.innerHTML = '<p class="pad muted">Nessun fonogramma ancora.</p>'; return; }
   for (const f of E) {
     const el = document.createElement("div"); el.className = "fg";
