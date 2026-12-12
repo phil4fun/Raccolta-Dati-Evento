@@ -515,6 +515,7 @@ body.spopen { overflow: hidden; }
 @media (min-width: 601px) { #exportActions { flex-wrap: wrap; } }
 .themeb.sync { opacity: .75; } .themeb.sync.on { opacity: 1; background: rgba(255,255,255,.18); } .themeb.sync.err { background: #f2b705; color: #3b2a00; }
 .mbox .sy { font-size: 14.5px; }
+.horae{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 </style>
 </head>
 <body>
@@ -2362,8 +2363,15 @@ function renderTurno() {
     });
   }
   $("#notaBox").hidden = !T.attivo; $("#riepBox").hidden = !T.attivo;
-  $("#tl").innerHTML = T.voci.map((v) => '<li class="' + v.t + '"><span class="h">' + esc(v.ora) + '</span><span class="d"></span><span class="x">' + esc(v.testo) + (v.sub ? "<small>" + esc(v.sub) + "</small>" : "") + "</span></li>").join("");
+  $("#tl").innerHTML = T.voci.map((v, i) => '<li class="' + v.t + '"><button type="button" class="h horae" data-i="' + i + '" title="Tocca per correggere l’ora">' + esc(v.ora) + ' ✎</button><span class="d"></span><span class="x">' + esc(v.testo) + (v.sub ? "<small>" + esc(v.sub) + "</small>" : "") + "</span></li>").join("");
   $("#riepT").textContent = riepTurno();
+  /* tocca un orario del diario (anche l’inizio turno) per correggerlo */
+  const correggiOra = async (i) => { const T2 = turno(), v = T2.voci[i]; if (!v) return;
+    const r = await modulo("Correggi l’ora", [{ l: v.testo, type: "time", v: v.ora }], "Salva"); if (!r || !/^\d\d:\d\d$/.test(r[0])) return;
+    v.ora = r[0]; T2.voci.sort((a, b) => (a.t === "st" && a.testo === "Inizio turno" ? -1 : b.t === "st" && b.testo === "Inizio turno" ? 1 : 0) || String(a.ora).localeCompare(String(b.ora)));
+    LS.set(TUR_K, T2); renderTurno(); toast("Ora corretta."); };
+  document.querySelectorAll("#tl .horae").forEach((b) => b.addEventListener("click", () => correggiOra(+b.dataset.i)));
+  const pill = bar.querySelector(".pill"); if (pill) { pill.style.cursor = "pointer"; pill.title = "Tocca per correggere l’ora d’inizio"; pill.textContent += " ✎"; pill.addEventListener("click", () => correggiOra(turno().voci.findIndex((v) => v.t === "st" && v.testo === "Inizio turno"))); }
   const st = $("#storico"); st.innerHTML = (T.storico || []).length ? '<div class="grp">Turni precedenti</div>' : "";
   (T.storico || []).forEach((s, i) => { const d = document.createElement("details"); d.className = "stor"; d.innerHTML = "<summary></summary><pre></pre>"; d.querySelector("summary").textContent = itDate(s.data) + (s.nome ? " · " + s.nome : ""); d.querySelector("pre").textContent = s.testo;
     const del = document.createElement("button"); del.type = "button"; del.className = "btn stordel"; del.textContent = "🗑 Elimina questo turno";
