@@ -1238,7 +1238,8 @@ async function makePDF(rec) {
     styles: { font: "helvetica", fontSize: 9.5, textColor: RED, cellPadding: { top: 3, bottom: 3, left: 5, right: 5 }, lineColor: LINE, lineWidth: 0, valign: "top", overflow: "linebreak" },
     columnStyles: { 0: { cellWidth: 95, halign: "right", fontStyle: "italic" }, 1: { cellWidth: "auto" } },
     didParseCell: (d) => {
-      const f = PF[d.row.index];
+      const f = PF[d.row.index] || PF.find((x) => (d.row.raw || [])[0] === x.l + ":");
+      if (!f) return;
       if (d.row.index % 2 === 0) d.cell.styles.fillColor = BAND;
       if (TALL.has(f.k)) d.cell.styles.minCellHeight = 40;
       /* the fillable box wraps a bit tighter than the table: leave room for every line, plus one spare */
