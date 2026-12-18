@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#910021">
+<title>Raccolta Dati Evento</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #910021; color: #fff; font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .ld { height: 100%; display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  .ld img { width: 84px; height: 84px; border-radius: 18px; background: #fff; }
+  .ld p { margin: 14px 0 0; opacity: .9; }
+  .ld button { margin-top: 18px; font: inherit; color: #910021; background: #fff; border: 0; border-radius: 10px; padding: 10px 18px; }
+</style>
+</head>
+<body>
+<div class="ld" id="ld"><div><img src="icon-192.png" alt=""><p id="msg">Apro Raccolta Dati Evento…</p></div></div>
+<script>
+/* Raccolta Dati Evento – caricatore con aggiornamento automatico.
+   Scarica l'ultima versione dell'app dal sito di Filippo e la conserva sul telefono per l'uso senza rete.
+   Le impostazioni personali restano nel file config.js di questo sito; schede e firma restano su questo telefono.
+   Per smettere di aggiornare in automatico, sostituisci questo file con l'index.html completo dell'app. */
+(async () => {
+  const APP = "__APP_URL__", CACHE = "rde-app", msg = (t) => { const m = document.getElementById("msg"); if (m) m.textContent = t; };
+  const ok = (t) => t && t.length > 50000 && t.includes("Raccolta Dati Evento") && t.includes("RDE_CONFIG");
+  let cache = null; try { cache = await caches.open(CACHE); } catch {}
+  const salvata = async () => { try { const r = cache && await cache.match(APP); return r ? await r.text() : null; } catch { return null; } };
+  const scarica = async (ms) => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+    try { const r = await fetch(APP + "?v=" + Date.now(), { cache: "no-store", signal: ctl.signal }); const txt = r.ok ? await r.text() : null;
+      if (ok(txt)) { try { cache && await cache.put(APP, new Response(txt, { headers: { "Content-Type": "text/html; charset=utf-8" } })); } catch {} return txt; }
+    } catch {} finally { clearTimeout(t); }
+    return null;
+  };
+  const avvia = (html) => { document.open(); document.write(html); document.close(); };
+  /* con rete prova l'ultima versione (max 6 secondi), altrimenti usa quella salvata */
+  let html = navigator.onLine === false ? null : await scarica(6000);
+  if (!html) html = await salvata();
+  if (!html) html = await scarica(20000);
+  if (html) { avvia(html); return; }
+  msg("Per la prima apertura serve la connessione a internet.");
+  const b = document.createElement("button"); b.textContent = "Riprova"; b.onclick = () => location.reload();
+  document.getElementById("msg").after(b);
+})();
+</script>
+</body>
+</html>
