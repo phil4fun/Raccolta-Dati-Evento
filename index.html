@@ -533,6 +533,8 @@ body.spopen { overflow: hidden; }
 .firmabox .chk{display:flex;gap:10px;align-items:center;font-size:15px;justify-content:flex-start}
 .firmabox .chk input{width:22px!important;height:22px;min-height:0!important;flex:none;margin:0;accent-color:var(--accent)}
 .fdc{width:100%;height:200px;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none;display:block}
+.carro.pcard .cell:has(> span){display:grid;gap:4px}
+#f_sostituzione .carro.pcard .now{justify-self:start;width:auto!important;padding:6px 14px}
 .dvpv{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr 2fr;gap:6px;padding:8px 12px 10px;align-items:center}
 .dvpv .dvpvt{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--label)}
 .dvpv input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;min-width:0;background:var(--surface,#fff);color:inherit}
@@ -542,7 +544,7 @@ body.spopen { overflow: hidden; }
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento</small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v53</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
@@ -605,7 +607,7 @@ const ORARI = (c) => [c.dalle && "dalle " + c.dalle, c.alle && "alle " + c.alle]
 const PL_GRUPPI = ["1° Centro Storico", "1° Prati", "2° Parioli", "2° Sapienza", "3° Nomentano", "4° Tiburtino", "5° Prenestino", "5° Casilino", "6° Torri", "7° Tuscolano", "7° Appio", "8° Tintoretto", "9° Eur", "10° Mare", "11° Marconi", "12° Monteverde", "13° Aurelio", "14° Monte Mario", "15° Cassia", "GPIT – Pronto Intervento Traffico", "GSSU – Sicurezza Sociale Urbana"];
 const FIELDS = [
   /* 1. l'evento e il mezzo Atac */
-  { k: "tipo_evento", l: "Tipo Evento", t: "choice", options: ["Atto vandalico", "Attivazione estintore", "Collisione", "Congestione stradale", "Danni al materiale aziendale", "Disservizio temporaneo per guasto", "Distacco tensione rete aerea", "Imbrattamento vettura", "Incidente coinvolti", "Incidente terzi", "Ingombro stradale", "Ingombro stradale - causa incidente terzi", "Intervento Forze dell’Ordine in vettura aziendale", "Malore conducente", "Malore passeggero", "Manifestazione", "Passeggero contuso", "Reclamo automobilista", "Ripristino fermata", "Ripristino fermata (digitalizzazione)", "Rilancio tensione rete aerea", "Spostamento temporaneo fermata", "Spostamento temporaneo fermata (digitalizzazione)", "Spostamento temporaneo percorso", "Urto", "Viaggiatore molesto"], altro: true },
+  { k: "tipo_evento", l: "Tipo Evento", t: "choice", options: ["Atto vandalico", "Attivazione estintore", "Collisione", "Congestione stradale", "Danni al materiale aziendale", "Disservizio temporaneo per guasto", "Distacco tensione rete aerea", "Imbrattamento vettura", "Incidente coinvolti", "Incidente terzi", "Ingombro stradale", "Ingombro stradale - causa incidente terzi", "Intervento Forze dell’Ordine in vettura aziendale", "Malore conducente", "Malore passeggero", "Manifestazione", "Reclamo automobilista", "Ripristino fermata", "Ripristino fermata (digitalizzazione)", "Rilancio tensione rete aerea", "Spostamento temporaneo fermata", "Spostamento temporaneo fermata (digitalizzazione)", "Spostamento temporaneo percorso", "Urto", "Viaggiatore contuso", "Viaggiatore molesto"], altro: true },
   { k: "ora_evento", l: "Ora Evento (inizio / fine)", t: "time" },
   { k: "luogo_evento", l: "Luogo Evento", ph: "Via / piazza, civico o incrocio, direzione", gps: true },
   { k: "altezza_fermata", l: "Altezza fermata", ph: "Nome o codice della fermata" },
@@ -652,6 +654,9 @@ const FIELDS = [
   { k: "linee_interessate", l: "Linee interessate" },
   { k: "deviazioni", l: "Deviazioni", t: "yesno" },
   { k: "corse_perse", l: "Corse perse", t: "corse" },
+  { k: "sostituzione", l: "Vettura in sostituzione", t: "multi", store: "sostituzioni", add: "+ Aggiungi vettura in sostituzione", item: "sostituzione", vuoto: true, soloSe: true, card: true,
+    cols: [{ k: "rientra", pre: "rientra", ph: "vettura" }, { k: "nuova", pre: "sostituita da", ph: "vettura" }, { k: "ora", pre: "in linea alle", type: "time" }],
+    fmt: (c) => [c.rientra && "vett. " + c.rientra + " rientra in rimessa", c.nuova && (c.rientra ? "sostituita dalla vett. " : "vettura in sostituzione: vett. ") + c.nuova, c.ora && "in linea alle ore " + c.ora].filter(Boolean).join(", ") },
   /* 6. racconto e chiusura */
   { k: "evento", l: "Evento", t: "area" },
   { k: "fonogramma", l: "Fonogramma", t: "textcheck", check: "Autorità Giudiziaria", check2: "Relazione disciplinare" },
@@ -1570,7 +1575,7 @@ const TIPO_FRASE = {
   "Congestione stradale": "rimaneva rallentata a causa di congestione stradale",
   "Malore passeggero": "segnalava il malore di un passeggero a bordo",
   "Malore conducente": "segnalava il malore dell’operatore d’esercizio",
-  "Passeggero contuso": "segnalava la presenza di un passeggero contuso a bordo",
+  "Viaggiatore contuso": "segnalava la presenza di un viaggiatore contuso a bordo",
   "Ripristino fermata": "segnalava il ripristino della fermata",
   "Ripristino fermata (digitalizzazione)": "segnalava il ripristino della fermata al termine dei lavori di digitalizzazione",
   "Spostamento temporaneo fermata": "segnalava lo spostamento temporaneo della fermata",
@@ -1590,6 +1595,7 @@ function bozza(rec) {
   const inter = FIELDS.filter((f) => INTERVENTI.includes(f.k) && hasMulti(c, f)).map((f) => (f.k === "ditta_lavori" ? "ditta " : "") + disp(rec, f).replace(/\n/g, "; "));
   if (inter.length) p.push("Sul posto intervenivano: " + inter.join("; ") + ".");
   if (c.deviazioni_sn === "SI") { const DL = c.dev_list || []; p.push(DL.length ? (DL.length > 1 ? "Venivano attivate le deviazioni: " : "Veniva attivata la deviazione: ") + DL.map(fraseDev).join("; ") + "." : "Veniva attivata una deviazione" + (c.linee_interessate ? " per le linee " + c.linee_interessate : "") + "."); }
+  for (const x of c.sostituzioni || []) { if (!x.rientra && !x.nuova) continue; p.push((x.rientra ? "La vettura " + x.rientra + " rientrava in rimessa" + (x.nuova ? " e veniva sostituita dalla vettura " + x.nuova : "") : "In sostituzione usciva la vettura " + x.nuova) + (x.ora ? ", in linea alle ore " + x.ora : "") + "."); }
   if (c.fine_evento) p.push("L’evento terminava alle ore " + c.fine_evento + ((c.corse_list && c.corse_list.length) ? "; " + c.corse_list.map(fraseCorse).filter(Boolean).join("; ") : (c.corse_perse ? ", con " + c.corse_perse + " corse perse" : "")) + ".");
   return p.join(" ");
 }
@@ -1746,7 +1752,7 @@ const MOTIVO = {
   "Atto vandalico": "un atto vandalico da parte di ignoti", "Imbrattamento vettura": "l’imbrattamento di una vettura aziendale",
   "Danni al materiale aziendale": "danni al materiale aziendale", "Collisione": "una collisione", "Urto": "un urto",
   "Incidente terzi": "un incidente stradale tra terzi", "Incidente coinvolti": "un incidente stradale",
-  "Malore passeggero": "il malore di un passeggero", "Viaggiatore molesto": "la presenza a bordo di un viaggiatore molesto", "Spostamento temporaneo percorso": "lo spostamento temporaneo del percorso", "Attivazione estintore": "l’attivazione dell’estintore", "Disservizio temporaneo per guasto": "un disservizio temporaneo per guasto", "Manifestazione": "una manifestazione", "Reclamo automobilista": "il reclamo di un automobilista", "Distacco tensione rete aerea": "il distacco della tensione sulla rete aerea", "Rilancio tensione rete aerea": "il rilancio della tensione sulla rete aerea", "Intervento Forze dell’Ordine in vettura aziendale": "l’intervento delle Forze dell’Ordine in vettura aziendale", "Malore conducente": "il malore dell’operatore d’esercizio", "Passeggero contuso": "un passeggero contuso",
+  "Malore passeggero": "il malore di un passeggero", "Viaggiatore molesto": "la presenza a bordo di un viaggiatore molesto", "Spostamento temporaneo percorso": "lo spostamento temporaneo del percorso", "Attivazione estintore": "l’attivazione dell’estintore", "Disservizio temporaneo per guasto": "un disservizio temporaneo per guasto", "Manifestazione": "una manifestazione", "Reclamo automobilista": "il reclamo di un automobilista", "Distacco tensione rete aerea": "il distacco della tensione sulla rete aerea", "Rilancio tensione rete aerea": "il rilancio della tensione sulla rete aerea", "Intervento Forze dell’Ordine in vettura aziendale": "l’intervento delle Forze dell’Ordine in vettura aziendale", "Malore conducente": "il malore dell’operatore d’esercizio", "Viaggiatore contuso": "un viaggiatore contuso",
   "Ripristino fermata": "il ripristino di una fermata", "Ripristino fermata (digitalizzazione)": "il ripristino di una fermata al termine dei lavori di digitalizzazione",
   "Spostamento temporaneo fermata": "lo spostamento temporaneo di una fermata", "Spostamento temporaneo fermata (digitalizzazione)": "lo spostamento temporaneo di una fermata per i lavori di digitalizzazione",
 };
@@ -2447,6 +2453,19 @@ function aggFermata() {
 let _fmT = 0;
 ["input", "change"].forEach((ev) => document.addEventListener(ev, () => { clearTimeout(_fmT); _fmT = setTimeout(aggFermata, 150); }, true));
 setTimeout(aggFermata, 300);
+/* ---------- vettura in sostituzione: proposta in automatico per la vettura imbrattata ---------- */
+const SOST_TIPI = ["Imbrattamento vettura"];
+function aggSostituzione() {
+  const t = ($("#f_tipo_evento") || {}).value || "", box = $("#f_sostituzione"); if (!box) return;
+  if (!SOST_TIPI.includes(t) || box.querySelector(".carro") || box.dataset.proposta === t) return;
+  box.dataset.proposta = t;
+  const f = FIELDS.find((x) => x.k === "sostituzione"), v = (($("#f_vettura") || {}).value || "").trim();
+  addRow(f, box, { rientra: v }); onEdit();
+}
+["change", "input"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.id === "f_tipo_evento") setTimeout(aggSostituzione, 50); }, true));
+/* le schede vecchie con «Passeggero contuso» diventano «Viaggiatore contuso» */
+const _fillFormVC = fillForm;
+fillForm = function (rec) { if (rec && rec.campi && rec.campi.tipo_evento === "Passeggero contuso") rec = { ...rec, campi: { ...rec.campi, tipo_evento: "Viaggiatore contuso" } }; _fillFormVC(rec); const b = $("#f_sostituzione"); if (b) b.dataset.proposta = ((rec && rec.campi) || {}).tipo_evento || ""; };
 /* ---------- elenco turni per «Inizia turno» ---------- */
 const TURNI_LISTA = [   // [nome, inizio] — durata 6h30; null = orario libero
   ["MANIFESTAZIONE", null], ["N1 bussolotto", "17:40"], ["N1 mattina", "05:20"], ["N1 seminotte", "11:30"], ["N2 seminotte", "12:30"],
@@ -2710,6 +2729,7 @@ function testoEmailFono(rec) {
   sez(LL.length > 1 ? "VETTURE COINVOLTE" : "VETTURA COINVOLTA", vet);
   if (dev) sez(DV.length > 1 ? "DEVIAZIONI" : "DEVIAZIONE", DV.length ? DV.map((d) => (d.linea ? "Linea " + d.linea : "Deviazione") + (d.dalle || d.alle ? ", " + [d.dalle && "dalle " + d.dalle, d.alle && "alle " + d.alle].filter(Boolean).join(" ") : "") + (d.percorso ? ": " + d.percorso : "") + (primaDev(d) ? "\n  " + primaDev(d).charAt(0).toUpperCase() + primaDev(d).slice(1) : "")) : [c.deviazioni || "Sì"]);
   { const fP = FIELDS.find((x) => x.k === "persone"); const v = fP && disp(rec, fP); sez("PERSONE COINVOLTE", v ? v.split("\n") : []); }
+  { const fS = FIELDS.find((x) => x.k === "sostituzione"); const v = fS && disp(rec, fS); if (v) sez("VETTURA IN SOSTITUZIONE", v.split("\n")); }
   sez("CORSE PERSE E LIMITATE", (c.corse_list && c.corse_list.length) ? c.corse_list.map(fraseCorse) : [c.corse_perse && (/^\d+$/.test(String(c.corse_perse).trim()) ? "Corse perse: " + c.corse_perse : c.corse_perse)]);
   const pre = { polizia_rc: "Polizia Roma Capitale, ", carro_attrezzi: "Carro attrezzi: ", ditta_lavori: "Ditta lavori: " };
   const inter = [];
