@@ -606,7 +606,7 @@ const ORARI = (c) => [c.dalle && "dalle " + c.dalle, c.alle && "alle " + c.alle]
 const PL_GRUPPI = ["1° Centro Storico", "1° Prati", "2° Parioli", "2° Sapienza", "3° Nomentano", "4° Tiburtino", "5° Prenestino", "5° Casilino", "6° Torri", "7° Tuscolano", "7° Appio", "8° Tintoretto", "9° Eur", "10° Mare", "11° Marconi", "12° Monteverde", "13° Aurelio", "14° Monte Mario", "15° Cassia", "GPIT – Pronto Intervento Traffico", "GSSU – Sicurezza Sociale Urbana"];
 const FIELDS = [
   /* 1. l'evento e il mezzo Atac */
-  { k: "tipo_evento", l: "Tipo Evento", t: "choice", options: ["Atto vandalico", "Attivazione estintore", "Collisione", "Congestione stradale", "Danni al materiale aziendale", "Disservizio temporaneo per guasto", "Distacco tensione rete aerea", "Imbrattamento vettura", "Incidente coinvolti", "Incidente terzi", "Ingombro stradale", "Intervento Forze dell’Ordine in vettura aziendale", "Malore conducente", "Malore passeggero", "Manifestazione", "Passeggero contuso", "Reclamo automobilista", "Ripristino fermata", "Ripristino fermata (digitalizzazione)", "Rilancio tensione rete aerea", "Spostamento temporaneo fermata", "Spostamento temporaneo fermata (digitalizzazione)", "Spostamento temporaneo percorso", "Urto", "Viaggiatore molesto"], altro: true },
+  { k: "tipo_evento", l: "Tipo Evento", t: "choice", options: ["Atto vandalico", "Attivazione estintore", "Collisione", "Congestione stradale", "Danni al materiale aziendale", "Disservizio temporaneo per guasto", "Distacco tensione rete aerea", "Imbrattamento vettura", "Incidente coinvolti", "Incidente terzi", "Ingombro stradale", "Ingombro stradale - causa incidente terzi", "Intervento Forze dell’Ordine in vettura aziendale", "Malore conducente", "Malore passeggero", "Manifestazione", "Passeggero contuso", "Reclamo automobilista", "Ripristino fermata", "Ripristino fermata (digitalizzazione)", "Rilancio tensione rete aerea", "Spostamento temporaneo fermata", "Spostamento temporaneo fermata (digitalizzazione)", "Spostamento temporaneo percorso", "Urto", "Viaggiatore molesto"], altro: true },
   { k: "ora_evento", l: "Ora Evento (inizio / fine)", t: "time" },
   { k: "luogo_evento", l: "Luogo Evento", ph: "Via / piazza, civico o incrocio, direzione", gps: true },
   { k: "altezza_fermata", l: "Altezza fermata", ph: "Nome o codice della fermata" },
@@ -1551,6 +1551,7 @@ const TIPO_FRASE = {
   "Incidente terzi": "rilevava un incidente tra terzi",
   "Incidente coinvolti": "rimaneva coinvolta in un incidente",
   "Ingombro stradale": "rimaneva bloccata al transito a causa di un ingombro",
+  "Ingombro stradale - causa incidente terzi": "rimaneva bloccata al transito a causa di un ingombro stradale provocato da un incidente tra terzi",
   "Viaggiatore molesto": "rimaneva ferma a causa di un viaggiatore molesto",
   "Spostamento temporaneo percorso": "segnalava lo spostamento temporaneo del percorso",
   "Attivazione estintore": "segnalava l’attivazione dell’estintore",
@@ -1735,7 +1736,7 @@ function prossimoProgressivo(iso) {
 
 /* ---- testo del R.A.G. nello stile dei rapporti ---- */
 const MOTIVO = {
-  "Ingombro stradale": "un ingombro stradale", "Congestione stradale": "una congestione stradale",
+  "Ingombro stradale": "un ingombro stradale", "Ingombro stradale - causa incidente terzi": "un ingombro stradale causato da un incidente stradale tra terzi", "Congestione stradale": "una congestione stradale",
   "Atto vandalico": "un atto vandalico da parte di ignoti", "Imbrattamento vettura": "l’imbrattamento di una vettura aziendale",
   "Danni al materiale aziendale": "danni al materiale aziendale", "Collisione": "una collisione", "Urto": "un urto",
   "Incidente terzi": "un incidente stradale tra terzi", "Incidente coinvolti": "un incidente stradale",
