@@ -1251,7 +1251,8 @@ async function makePDF(rec) {
       if (d.column.index === 1) { d.cell.styles.lineWidth = { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 }; d.cell.styles.textColor = [0, 0, 0]; }
       else if (d.row.index === 0) d.cell.styles.lineWidth = { top: 0.5 };
     },
-    willDrawCell: (d) => { if (editable && d.section === "body" && d.column.index === 1) { fields.push({ f: PF[d.row.index], x: d.cell.x, y: d.cell.y, w: d.cell.width, h: d.cell.height, page: doc.internal.getCurrentPageInfo().pageNumber, v: disp(rec, PF[d.row.index]) }); d.cell.text = []; } },
+    willDrawCell: (d) => { if (editable && d.section === "body" && d.column.index === 1) { const fRow = PF[d.row.index] || PF.find((f) => (d.row.raw || [])[0] === f.l + ":") || PF[PF.length - 1]; fields.push({ f: fRow, x: d.cell.x, y: d.cell.y, w: d.cell.width, h: d.cell.height, page: doc.internal.getCurrentPageInfo().pageNumber, v: disp(rec, fRow), seg: (d.cell.text || []).join(" ") }); d.cell.text = []; } },
+    rowPageBreak: "avoid",
   });
   /* campi compilabili con pdf-lib: il testo resta visibile in ogni lettore (Chrome, Drive, iPhone, Acrobat) */
   {
@@ -1265,9 +1266,14 @@ async function makePDF(rec) {
   const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
   const pdf = await PDFDocument.load(doc.output("arraybuffer"));
   const font = await pdf.embedFont(StandardFonts.Helvetica), form = pdf.getForm(), pages = pdf.getPages();
+  /* una riga più alta di una pagina viene divisa: ogni pezzo ha il suo campo con la sua parte di testo */
+  const quanti = {}; for (const c of fields) quanti[c.f.k] = (quanti[c.f.k] || 0) + 1;
+  const usati = {};
   for (const c of fields) {
     const page = pages[c.page - 1], H = page.getHeight();
-    const tf = form.createTextField(c.f.k);
+    usati[c.f.k] = (usati[c.f.k] || 0) + 1;
+    if (quanti[c.f.k] > 1) c.v = c.seg;
+    const tf = form.createTextField(c.f.k + (usati[c.f.k] > 1 ? "_" + usati[c.f.k] : ""));
     const multi = c.h > 20 || /\n/.test(c.v);
     if (multi) tf.enableMultiline();
     tf.setText(pdfText(c.v));
