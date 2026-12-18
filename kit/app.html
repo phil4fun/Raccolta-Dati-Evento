@@ -534,10 +534,10 @@ body.spopen { overflow: hidden; }
 .firmabox .chk{display:flex;gap:10px;align-items:center;font-size:15px;justify-content:flex-start}
 .firmabox .chk input{width:22px!important;height:22px;min-height:0!important;flex:none;margin:0;accent-color:var(--accent)}
 .fdc{width:100%;height:200px;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none;display:block}
-.dvpv{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 2fr;gap:6px;padding:8px 12px 10px;align-items:center}
+.dvpv{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr 2fr;gap:6px;padding:8px 12px 10px;align-items:center}
 .dvpv .dvpvt{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--label)}
 .dvpv input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;min-width:0;background:var(--surface,#fff);color:inherit}
-@media (max-width:600px){.dvpv{grid-template-columns:1fr 1fr}.dvpv .dvpn{grid-column:1/-1}}
+@media (max-width:600px){.dvpv{grid-template-columns:1fr 1fr 1fr}.dvpv .dvpn{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -683,9 +683,9 @@ function lineeConOE(c) {
   return L.filter((x) => x.linea || x.orario || x.vettura || x.proveniente || x.oe || x.matricola);
 }
 const pulisciTurno = (v) => { v = turnoOrd(String(v || "").trim()); const m = v.match(/^(\S+\/\d+°?)\s+\d{3,5}$/); return m ? turnoOrd(m[1]) : v; };
-const devPiena = (d) => d.percorso || d.dalle || d.alle || d.pv_orario || d.pv_matr || d.pv_nome;
+const devPiena = (d) => d.percorso || d.dalle || d.alle || d.pv_orario || d.pv_vett || d.pv_matr || d.pv_nome;
 /* "prima vettura deviata 168/3° – matr. 12345 Rossi Mario" */
-const primaDev = (d) => (d.pv_orario || d.pv_matr || d.pv_nome) ? "prima vettura deviata " + [[d.pv_orario && (d.linea && !String(d.pv_orario).includes("/") ? d.linea + "/" : "") + d.pv_orario].filter(Boolean).join(""), [d.pv_matr && "matr. " + d.pv_matr, d.pv_nome].filter(Boolean).join(" ")].filter(Boolean).join(" – ") : "";
+const primaDev = (d) => (d.pv_orario || d.pv_vett || d.pv_matr || d.pv_nome) ? "prima vettura deviata " + [[d.pv_orario && (d.linea && !String(d.pv_orario).includes("/") ? d.linea + "/" : "") + d.pv_orario, d.pv_vett && "vett. " + d.pv_vett].filter(Boolean).join(" "), [d.pv_matr && "matr. " + d.pv_matr, d.pv_nome].filter(Boolean).join(" ")].filter(Boolean).join(" – ") : "";
 const fraseDev = (d) => [[d.linea && "linea " + d.linea, d.dalle && "dalle " + d.dalle, d.alle && "alle " + d.alle].filter(Boolean).join(" "), d.percorso, primaDev(d)].filter(Boolean).join(" – ");
 const tuttiOE = (c) => lineeConOE(c).filter((x) => x.oe || x.matricola).map((x) => ({ oe: x.oe, matricola: x.matricola }));
 const itDate = (iso) => iso ? iso.split("-").reverse().join("/") : "";
@@ -984,17 +984,18 @@ function addDev(x) {
   const pv = document.createElement("div"); pv.className = "dvpv";
   const pvt = document.createElement("span"); pvt.className = "dvpvt"; pvt.textContent = "Prima vettura deviata";
   const po = document.createElement("input"); po.type = "text"; po.className = "dvpo"; po.placeholder = "Orario (es. 3°)"; po.value = x.pv_orario || ""; po.setAttribute("aria-label", "Orario della prima vettura deviata");
+  const pvv = document.createElement("input"); pvv.type = "text"; pvv.className = "dvpvv"; pvv.placeholder = "Vettura"; pvv.inputMode = "numeric"; pvv.value = x.pv_vett || ""; pvv.setAttribute("aria-label", "Vettura della prima vettura deviata"); pvv.addEventListener("input", onEdit);
   const pm = document.createElement("input"); pm.type = "text"; pm.className = "dvpm"; pm.placeholder = "Matricola"; pm.inputMode = "numeric"; pm.value = x.pv_matr || ""; pm.setAttribute("aria-label", "Matricola del primo deviato");
   const pn = document.createElement("input"); pn.type = "text"; pn.className = "dvpn"; pn.placeholder = "Cognome e nome"; pn.value = x.pv_nome || ""; pn.setAttribute("aria-label", "Cognome del primo deviato"); pn.setAttribute("list", "dl_oe");
   po.addEventListener("input", onEdit); po.addEventListener("blur", () => { const v = po.value.trim(); if (/^\d+$/.test(v)) { po.value = v + "°"; onEdit(); } });
   legaAgente(pn, pm);
-  pv.append(pvt, po, pm, pn);
+  pv.append(pvt, po, pvv, pm, pn);
   r.append(ln, del, ora("dva", "dalle", x.dalle), ora("dvb", "alle", x.alle), pc, pv);
   box.insertBefore(r, box.querySelector(".addl"));
   return r;
 }
 function readDev() {
-  return [...document.querySelectorAll("#f_deviazioni .dvrow")].map((r) => ({ linea: r.querySelector(".dvl").value.trim().toUpperCase(), dalle: r.querySelector(".dva").value, alle: r.querySelector(".dvb").value, percorso: r.querySelector(".dvp").value.trim(), pv_orario: (r.querySelector(".dvpo") || {}).value?.trim() || "", pv_matr: (r.querySelector(".dvpm") || {}).value?.trim() || "", pv_nome: (r.querySelector(".dvpn") || {}).value?.trim() || "", ...(r.dataset.aid ? { aid: r.dataset.aid } : {}) })).filter((d) => d.linea || d.dalle || d.alle || d.percorso || d.pv_orario || d.pv_matr || d.pv_nome);
+  return [...document.querySelectorAll("#f_deviazioni .dvrow")].map((r) => ({ linea: r.querySelector(".dvl").value.trim().toUpperCase(), dalle: r.querySelector(".dva").value, alle: r.querySelector(".dvb").value, percorso: r.querySelector(".dvp").value.trim(), pv_orario: (r.querySelector(".dvpo") || {}).value?.trim() || "", pv_vett: (r.querySelector(".dvpvv") || {}).value?.trim() || "", pv_matr: (r.querySelector(".dvpm") || {}).value?.trim() || "", pv_nome: (r.querySelector(".dvpn") || {}).value?.trim() || "", ...(r.dataset.aid ? { aid: r.dataset.aid } : {}) })).filter((d) => d.linea || d.dalle || d.alle || d.percorso || d.pv_orario || d.pv_vett || d.pv_matr || d.pv_nome);
 }
 /* dall'archivio deviazioni: riempie la prima riga vuota o ne aggiunge una */
 function usaDeviazione(linea, percorso, aid) {
@@ -1758,7 +1759,7 @@ function testoRAG(rec) {
     out.push(cap(v) + ".");
   } else if (c.ora_evento) out.push("L’evento si verificava alle ore " + c.ora_evento + ".");
   if (c.evento) out.push(senzaPunto(c.evento) + ".");
-  const DVr = (c.dev_list || []).filter((d) => d.percorso || d.dalle || d.alle || d.pv_orario || d.pv_matr || d.pv_nome);
+  const DVr = (c.dev_list || []).filter((d) => d.percorso || d.dalle || d.alle || d.pv_orario || d.pv_vett || d.pv_matr || d.pv_nome);
   if (c.deviazioni_sn === "SI" && DVr.length) out.push(cap(DVr.map((d) => "la linea " + (d.linea || "") + " veniva deviata" + (d.dalle ? " dalle ore " + d.dalle : "") + (d.alle ? " alle ore " + d.alle : "") + (d.percorso ? " con il seguente percorso: " + (s0 => s0.charAt(0).toLowerCase() + s0.slice(1))(senzaPunto(d.percorso).replace(/\n+/g, ", ")) : "") + (primaDev(d) ? " (" + primaDev(d) + ")" : "")).join("; ").replace(/linea  veniva/g, "linea veniva")) + ".");
   else if (c.deviazioni_sn === "SI" && !(c.dev_list || []).length && c.deviazioni) out.push("La linea veniva così deviata: " + senzaPunto(c.deviazioni).replace(/\n+/g, ", ") + ".");
   for (const p of c.polizie || []) { if (!p.pattuglia && !p.gruppo) continue; const g = String(p.gruppo || "").replace(/^(\d+°)\s*/, "$1 gruppo "); out.push((p.dalle ? "Alle ore " + p.dalle + " i" : "I") + "nterveniva la pattuglia " + (p.pattuglia || "") + (g ? " del " + g : "") + " di Roma Capitale che verbalizzava l’accaduto."); }
