@@ -525,6 +525,14 @@ body.spopen { overflow: hidden; }
 .fcnt .fc b{font-size:26px;color:var(--accent);line-height:1.1}
 .fcnt .fc span{font-size:12px;color:var(--muted)}
 .fcnt .fc.ed{cursor:pointer}
+.mbox{max-height:calc(100dvh - 32px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.firmabox{display:grid;gap:8px}
+.firmaprev{min-height:70px;border:1px dashed var(--line);border-radius:10px;background:#fff;display:grid;place-items:center;padding:8px}
+.firmaprev img{max-width:100%;max-height:90px}
+.firmabtns{display:flex;flex-wrap:wrap;gap:8px}
+.firmabox .chk{display:flex;gap:10px;align-items:center;font-size:15px;justify-content:flex-start}
+.firmabox .chk input{width:22px!important;height:22px;min-height:0!important;flex:none;margin:0;accent-color:var(--accent)}
+.fdc{width:100%;height:200px;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none;display:block}
 </style>
 </head>
 <body>
@@ -1789,6 +1797,13 @@ async function makeRAG(rec) {
   for (let i = 0; i < N1; i++) set("Rapporto_p1_riga" + String(i + 1).padStart(2, "0"), lines[i] || "");
   for (let i = 0; i < N2; i++) set("Rapporto_p2_riga" + String(i + 1).padStart(2, "0"), (i === N2 - 1 ? lines.slice(N1 + i).join(" ") : lines[N1 + i]) || "");
   form.updateFieldAppearances(font);
+  /* firma del compilatore sulla riga (Firma) in fondo a pagina 2 */
+  const F = firmaGet();
+  if (F && firmaOn()) { try {
+    const png = await pdf.embedPng(Uint8Array.from(atob(F.split(",")[1]), (ch) => ch.charCodeAt(0)));
+    const bw = 175, bh = 52, k = Math.min(bw / png.width, bh / png.height), w = png.width * k, h = png.height * k;
+    pdf.getPages()[1].drawImage(png, { x: 340 + (bw - w) / 2, y: 74, width: w, height: h });
+  } catch (e) { console.error(e); } }
   return new Blob([await pdf.save()], { type: "application/pdf" });
 }
 const ragName = (rec) => "R.A.G. " + itDate(rec.data).replace(/\//g, ".") + " " + [rec.campi.tipo_evento, rec.campi.linea, String(rec.campi.luogo_evento || "").replace(/\s*\(GPS[^)]*\)/, "").split(",")[0]].filter(Boolean).join(" ").replace(/[\\/:*?"<>|]+/g, "").slice(0, 80) + ".pdf";
@@ -1835,6 +1850,73 @@ function openRAG() {
   setTimeout(() => $r("#rg_testo").focus(), 50);
 }
 
+/* ---------- firma per il R.A.G.: da foto o disegnata, salvata solo sul telefono ---------- */
+const FIRMA_K = "rde_firma", FIRMA_ON_K = "rde_firma_on";
+const firmaGet = () => { try { return localStorage.getItem(FIRMA_K) || ""; } catch { return ""; } };
+const firmaOn = () => { try { return localStorage.getItem(FIRMA_ON_K) !== "0"; } catch { return true; } };
+function firmaSet(url) { try { if (url) localStorage.setItem(FIRMA_K, url); else localStorage.removeItem(FIRMA_K); } catch { toast("Spazio pieno: non riesco a salvare la firma."); } }
+/* foto -> inchiostro su fondo trasparente, ritagliato */
+async function firmaDaFoto(file) {
+  const img = await new Promise((ok, ko) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = ko; i.src = u; });
+  const M = 1400, k = Math.min(1, M / Math.max(img.width, img.height)), W = Math.round(img.width * k), H = Math.round(img.height * k);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const cx = cv.getContext("2d"); cx.drawImage(img, 0, 0, W, H);
+  const d = cx.getImageData(0, 0, W, H), p = d.data, lum = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) lum[i] = 0.299 * p[i * 4] + 0.587 * p[i * 4 + 1] + 0.114 * p[i * 4 + 2];
+  /* sfondo locale a blocchi, così le ombre del foglio non diventano inchiostro */
+  const B = 32, bw = Math.ceil(W / B), bh = Math.ceil(H / B), bg = new Float32Array(bw * bh);
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) { const v = []; for (let y = by * B; y < Math.min(H, by * B + B); y += 2) for (let x = bx * B; x < Math.min(W, bx * B + B); x += 2) v.push(lum[y * W + x]); v.sort((a, b) => a - b); bg[by * bw + bx] = v[Math.floor(v.length * 0.8)] || 255; }
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, b = Math.max(60, bg[Math.min(bh - 1, Math.floor(y / B)) * bw + Math.min(bw - 1, Math.floor(x / B))]);
+    const r = lum[i] / b; const a = r < 0.55 ? 1 : r > 0.8 ? 0 : (0.8 - r) / 0.25;
+    if (a > 0.15) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    p[i * 4] = 20; p[i * 4 + 1] = 35; p[i * 4 + 2] = 95; p[i * 4 + 3] = Math.round(a * 255);
+  }
+  if (x1 < 0 || (x1 - x0) < 20) throw new Error("vuota");
+  cx.putImageData(d, 0, 0);
+  return ritaglia(cv, x0, y0, x1, y1);
+}
+function ritaglia(cv, x0, y0, x1, y1) {
+  const m = 6; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(cv.width - 1, x1 + m); y1 = Math.min(cv.height - 1, y1 + m);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(1, 700 / w, 240 / h);
+  const o = document.createElement("canvas"); o.width = Math.round(w * k); o.height = Math.round(h * k);
+  o.getContext("2d").drawImage(cv, x0, y0, w, h, 0, 0, o.width, o.height);
+  return o.toDataURL("image/png");
+}
+function firmaDisegna() {
+  return new Promise((done) => {
+    const bg = document.createElement("div"); bg.className = "modal"; bg.setAttribute("role", "dialog");
+    bg.innerHTML = '<div class="mbox"><h3>Disegna la firma</h3><p class="hint">Firma con il dito nel riquadro bianco. Gira il telefono in orizzontale se ti serve più spazio.</p><canvas id="fdc" class="fdc"></canvas><div class="mbtns"><button type="button" class="btn" id="fd_clr">Cancella</button><button type="button" class="btn" id="fd_no">Annulla</button><button type="button" class="btn primary" id="fd_ok">Usa questa</button></div></div>';
+    document.body.appendChild(bg);
+    const cv = bg.querySelector("#fdc"), r = cv.getBoundingClientRect(), dpr = 2; cv.width = r.width * dpr; cv.height = r.height * dpr;
+    const cx = cv.getContext("2d"); cx.scale(dpr, dpr); cx.lineWidth = 2.6; cx.lineCap = "round"; cx.lineJoin = "round"; cx.strokeStyle = "rgb(20,35,95)";
+    let disegno = false, vuoto = true, last = null;
+    const pt = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    cv.addEventListener("pointerdown", (e) => { disegno = true; last = pt(e); try { cv.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); });
+    cv.addEventListener("pointermove", (e) => { if (!disegno) return; const q = pt(e); cx.beginPath(); cx.moveTo(last[0], last[1]); cx.lineTo(q[0], q[1]); cx.stroke(); last = q; vuoto = false; e.preventDefault(); });
+    const fine = () => { disegno = false; }; cv.addEventListener("pointerup", fine); cv.addEventListener("pointercancel", fine);
+    bg.querySelector("#fd_clr").addEventListener("click", () => { cx.clearRect(0, 0, cv.width, cv.height); vuoto = true; });
+    bg.querySelector("#fd_no").addEventListener("click", () => { bg.remove(); done(""); });
+    bg.querySelector("#fd_ok").addEventListener("click", () => {
+      if (vuoto) { toast("Disegna prima la firma."); return; }
+      const d = cx.getImageData(0, 0, cv.width, cv.height).data; let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
+      for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      bg.remove(); done(ritaglia(cv, x0, y0, x1, y1));
+    });
+  });
+}
+function firmaUI(box) {
+  const $f = (s) => box.querySelector(s);
+  const show = () => { const F = firmaGet(); $f("#pf_fprev").innerHTML = F ? '<img alt="La tua firma" src="' + F + '">' : '<span class="hint">Nessuna firma salvata</span>'; $f("#pf_fdel").hidden = !F; $f("#pf_fon").checked = !!F && firmaOn(); $f("#pf_fon").disabled = !F; };
+  show();
+  $f("#pf_ffoto").addEventListener("click", () => $f("#pf_ffile").click());
+  $f("#pf_ffile").addEventListener("change", async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try { firmaSet(await firmaDaFoto(f)); try { localStorage.setItem(FIRMA_ON_K, "1"); } catch {} show(); toast("Firma salvata: controlla l’anteprima."); }
+    catch { toast("Non trovo la firma nella foto: riprova su foglio bianco e con più luce."); } });
+  $f("#pf_fdis").addEventListener("click", async () => { const u = await firmaDisegna(); if (u) { firmaSet(u); try { localStorage.setItem(FIRMA_ON_K, "1"); } catch {} show(); toast("Firma salvata."); } });
+  $f("#pf_fdel").addEventListener("click", async () => { if (!(await ask("Togliere la firma?", "La firma salvata verrà cancellata da questo telefono.", [["Annulla", false], ["Togli", true, true]]))) return; firmaSet(""); show(); });
+  $f("#pf_fon").addEventListener("change", (e) => { try { localStorage.setItem(FIRMA_ON_K, e.target.checked ? "1" : "0"); } catch {} });
+}
 /* ---- impostazioni ---- */
 function openSettings() {
   const P = getProfile();
@@ -1847,12 +1929,14 @@ function openSettings() {
     <div class="ragf"><label for="pf_natoa">Nato a</label><input id="pf_natoa" type="text"></div>
     <div class="ragf"><label for="pf_natoil">Nato il</label><input id="pf_natoil" type="date"><span class="hint" id="pf_lett"></span></div>
     <div class="ragf"><label for="pf_sett">Settore</label><input id="pf_sett" type="text"></div>
+    <div class="ragf firmaf"><label>Firma per il R.A.G.</label><div class="firmabox"><div class="firmaprev" id="pf_fprev"></div><div class="firmabtns"><button type="button" class="btn" id="pf_ffoto">📷 Foto della firma</button><button type="button" class="btn" id="pf_fdis">✍️ Disegna</button><button type="button" class="btn" id="pf_fdel">Togli</button></div><label class="chk"><input type="checkbox" id="pf_fon"> Metti la firma sui R.A.G.</label><input type="file" id="pf_ffile" accept="image/*" hidden><span class="hint">Fotografa la firma su un foglio bianco, con buona luce. Resta solo su questo telefono.</span></div></div>
     <div class="mbtns"><button type="button" class="btn" id="pf_no">Annulla</button><button type="button" class="btn primary" id="pf_ok">Salva</button></div></div>`;
   document.body.appendChild(bg);
   const $p = (s) => bg.querySelector(s);
   $p("#pf_nome").value = P.nome; $p("#pf_matr").value = P.matricola; $p("#pf_qual").value = P.qualifica; $p("#pf_natoa").value = P.natoA; $p("#pf_natoil").value = P.natoIl; $p("#pf_sett").value = P.settore;
   const lett = () => { $p("#pf_lett").textContent = $p("#pf_natoil").value ? "Nel rapporto: " + dataLettere($p("#pf_natoil").value) : ""; }; lett();
   $p("#pf_natoil").addEventListener("input", lett);
+  firmaUI(bg);
   $p("#pf_no").addEventListener("click", () => bg.remove());
   $p("#pf_ok").addEventListener("click", () => {
     setProfile({ nome: $p("#pf_nome").value.trim(), matricola: $p("#pf_matr").value.trim(), qualifica: $p("#pf_qual").value.trim(), natoA: $p("#pf_natoa").value.trim(), natoIl: $p("#pf_natoil").value, settore: $p("#pf_sett").value.trim() || "Nord" });
