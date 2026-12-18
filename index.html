@@ -3059,9 +3059,10 @@ const browserDownloads = {
     }));
   }
   async function gapi(url, opt = {}) {
-    const tok = await getToken();
-    const r = await fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: "Bearer " + tok } });
-    if (r.status === 401) { gToken = null; throw new Error("auth"); }
+    const vai = async () => fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: "Bearer " + (await getToken()) } });
+    let r = await vai();
+    /* accesso scaduto: chiede un accesso nuovo e riprova una volta da solo */
+    if (r.status === 401) { gToken = null; gTokenExp = 0; r = await vai(); if (r.status === 401) { gToken = null; throw new Error("auth"); } }
     return r;
   }
   async function folderId() {
@@ -3242,7 +3243,12 @@ const browserDownloads = {
       toast(list.length === 1 ? "Scheda salvata su Drive, nella cartella dell’evento (con R.A.G. e foto)." : done + " schede salvate su Drive, ognuna nella sua cartella.");
     } catch (e) {
       console.error(e);
-      toast(String(e.message).includes("popup") || String(e.message).includes("access_denied") ? "Accesso a Google annullato." : (done ? done + " inviati, poi l’invio si è interrotto: riprova." : "Invio a Drive non riuscito: riprova."));
+      const m = String(e && e.message || ""), pre = done ? done + " inviati, poi l’invio si è interrotto" : "Invio a Drive non riuscito";
+      toast(m.includes("popup") || m.includes("access_denied") ? "Accesso a Google annullato."
+        : m === "auth" ? pre + ": l’accesso a Google è scaduto. Tocca di nuovo «Invia a Drive»."
+        : e instanceof TypeError || navigator.onLine === false ? pre + ": connessione assente o debole. Riprova quando hai rete."
+        : /^upload (\d+)/.test(m) ? pre + ": Google Drive ha risposto con un errore (" + m.slice(7) + "). Riprova tra poco."
+        : pre + ": riprova.");
     } finally { btn.textContent = label; btn.disabled = false; renderList(); updateClear(); }
   }
   function updateClear() {
