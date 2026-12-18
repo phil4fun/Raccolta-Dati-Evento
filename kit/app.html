@@ -726,7 +726,7 @@ function useGPS(input, btn) {
     toast(err.code === 1 ? "Permesso alla posizione negato: scrivi il luogo a mano." : "Posizione non rilevata: scrivi il luogo a mano.");
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 }
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600); }
+function toast(msg, ms) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), ms || 2600); }
 function status(text, kind) { $("#statusText").textContent = text; $("#dot").className = "dot " + (kind || ""); }
 
 /* ---------- form ---------- */
@@ -3060,7 +3060,8 @@ const browserDownloads = {
     }));
   }
   async function gapi(url, opt = {}) {
-    const vai = async () => fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: "Bearer " + (await getToken()) } });
+    const vai = async () => { const tok = await getToken(); try { return await fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: "Bearer " + tok } }); }
+      catch (e) { throw new Error("network connection " + (e && e.message || "") + " [" + (opt.method || "GET") + " " + url.split("?")[0].split("/").slice(-2).join("/") + "]"); } };
     let r = await vai();
     /* accesso scaduto: chiede un accesso nuovo e riprova una volta da solo */
     if (r.status === 401) { gToken = null; gTokenExp = 0; r = await vai(); if (r.status === 401) { gToken = null; throw new Error("auth"); } }
@@ -3247,9 +3248,9 @@ const browserDownloads = {
       const m = String(e && e.message || ""), pre = done ? done + " inviati, poi l’invio si è interrotto" : "Invio a Drive non riuscito";
       toast(m.includes("popup") || m.includes("access_denied") ? "Accesso a Google annullato."
         : m === "auth" ? pre + ": l’accesso a Google è scaduto. Tocca di nuovo «Invia a Drive»."
-        : e instanceof TypeError || navigator.onLine === false ? pre + ": connessione assente o debole. Riprova quando hai rete."
+        : navigator.onLine === false || /load failed|failed to fetch|networkerror|network connection/i.test(m) ? pre + ": connessione assente o debole. Riprova quando hai rete. (" + m + ")"
         : /^upload (\d+)/.test(m) ? pre + ": Google Drive ha risposto con un errore (" + m.slice(7) + "). Riprova tra poco."
-        : pre + ": riprova.");
+        : pre + ". Dettaglio per Filippo: " + (e && e.name ? e.name + ": " : "") + m.slice(0, 160), 12000);
     } finally { btn.textContent = label; btn.disabled = false; renderList(); updateClear(); }
   }
   function updateClear() {
