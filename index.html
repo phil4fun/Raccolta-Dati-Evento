@@ -544,7 +544,7 @@ body.spopen { overflow: hidden; }
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v53</span></small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v54</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
@@ -3319,7 +3319,7 @@ const browserDownloads = {
   
   /* ---------- sincronizzazione tra telefoni (Firebase): schede, deviazioni, fonogrammi, turno, impostazioni ---------- */
   const FB_CONFIG = { apiKey: "AIzaSyANih3-d07NKBU0UnKO5mUAbYZfk6Ovwzg", authDomain: "raccolta-dati-evento-b3d9e.firebaseapp.com", projectId: "raccolta-dati-evento-b3d9e", storageBucket: "raccolta-dati-evento-b3d9e.firebasestorage.app", messagingSenderId: "596784475930", appId: "1:596784475930:web:686f134959abc913e106a3" };
-  const SYNC_KEYS = ["rde_deviazioni_v1", "rde_fonogrammi_v1", "rde_turno_v1", "rde_profilo_v1", "rde_fono_visti", "rde_dep_fix", "rde_fono_base"];   // la rubrica NON si sincronizza
+  const SYNC_KEYS = ["rde_deviazioni_v1", "rde_fonogrammi_v1", "rde_turno_v1", "rde_profilo_v1", "rde_fono_visti", "rde_dep_fix", "rde_fono_base", "rde_fono_contatore"];   // la rubrica NON si sincronizza
   const DEV_ID = (() => { let d = localStorage.getItem("rde_dev_id"); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem("rde_dev_id", d); } return d; })();
   let fbUser = null, fsdb = null, applying = false, fbReady = null, lastSync = 0;
   const rawSetItem = Storage.prototype.setItem;
