@@ -535,6 +535,27 @@ body.spopen { overflow: hidden; }
 .fdc{width:100%;height:200px;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none;display:block}
 .carro.pcard .cell:has(> span){display:grid;gap:4px}
 #f_sostituzione .carro.pcard .now{justify-self:start;width:auto!important;padding:6px 14px}
+#f_auto_privata:not(.incid) .vinc{display:none!important}
+#rows .nascosto{display:none!important}
+#rows .sezchiusa{display:none!important}
+.sec{cursor:pointer;user-select:none}
+.sec .sico{font-style:normal;font-size:15px;letter-spacing:0}
+.sec .snome::after{content:" ▾";font-size:11px;opacity:.6}
+.sec.chiusa .snome::after{content:" ▸"}
+.sec .sriass{display:none;flex:1 1 100%;order:9;font-family:var(--body);text-transform:none;letter-spacing:0;font-weight:500;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:32px}
+.sec.chiusa{flex-wrap:wrap}
+.sec.chiusa .sriass{display:block}
+.mbar #mReset{display:none!important}
+@media (max-width:900px){.mbar{grid-template-columns:1fr 1fr 1.3fr!important}}
+#stickyTipo{position:fixed;top:0;left:0;right:0;z-index:30;background:var(--bar);color:var(--bar-ink);font:600 14px var(--body);padding:8px 14px calc(8px);box-shadow:inset 0 -3px 0 var(--gold),0 2px 6px rgba(0,0,0,.15);display:flex;gap:10px;align-items:center;transform:translateY(-110%);transition:transform .2s}
+#stickyTipo.on{transform:none}
+#stickyTipo .st-m{margin-left:auto;font-weight:500;opacity:.85;font-size:12.5px;white-space:nowrap}
+#stickyTipo .st-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frasi{display:flex;flex-wrap:wrap;gap:6px;padding:6px 4px 2px}
+.frasi .fr{font:600 12.5px var(--body);color:var(--accent);background:var(--accent-soft,#f8e8ea);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:999px;padding:5px 11px;cursor:pointer}
+.mostrabar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:4px 14px 12px;font-size:13px;color:var(--muted)}
+.mostrabar[hidden]{display:none}
+.mostrabar .lnk{font-weight:700;color:var(--accent);background:none;border:1px solid var(--accent);border-radius:999px;padding:4px 12px;cursor:pointer}
 .dvpv{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr 2fr;gap:6px;padding:8px 12px 10px;align-items:center}
 .dvpv .dvpvt{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--label)}
 .dvpv input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;min-width:0;background:var(--surface,#fff);color:inherit}
@@ -544,7 +565,7 @@ body.spopen { overflow: hidden; }
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v54</span></small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v55</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
@@ -565,6 +586,7 @@ body.spopen { overflow: hidden; }
         </div>
         <div class="actions">
           <span class="confirm" id="confirmDel">Eliminare questa scheda? <button type="button" class="btn" id="bDelYes">Sì, elimina</button><button type="button" class="btn" id="bDelNo">Annulla</button></span>
+          <button type="button" class="btn" id="bSvuota">Svuota scheda</button>
           <button type="button" class="btn" id="bDup">Duplica</button>
           <button type="button" class="btn" id="bDel">Elimina</button>
         </div>
@@ -605,47 +627,132 @@ const TEMPLATE_DOCX = "UEsDBBQAAAAIAAAAIQDTJeI6wQEAAGMKAAATAAAAW0NvbnRlbnRfVHlwZ
 const SEZIONI = { tipo_evento: "Evento e mezzo Atac", auto_privata: "Terzo coinvolto", danni_atac: "Danni", ambulanza: "Interventi", linee_interessate: "Effetti sul servizio", evento: "Descrizione e chiusura" };
 const ORARI = (c) => [c.dalle && "dalle " + c.dalle, c.alle && "alle " + c.alle];
 const PL_GRUPPI = ["1° Centro Storico", "1° Prati", "2° Parioli", "2° Sapienza", "3° Nomentano", "4° Tiburtino", "5° Prenestino", "5° Casilino", "6° Torri", "7° Tuscolano", "7° Appio", "8° Tintoretto", "9° Eur", "10° Mare", "11° Marconi", "12° Monteverde", "13° Aurelio", "14° Monte Mario", "15° Cassia", "GPIT – Pronto Intervento Traffico", "GSSU – Sicurezza Sociale Urbana"];
+/* veicoli privati coinvolti: targa e posizione; conducente, documento e assicurazione solo per gli incidenti */
+const VEIC_POS = ["Doppia fila", "Lato destro", "Lato sinistro", "Sulla fermata"];
+const INC_TIPI = ["Collisione", "Incidente coinvolti", "Incidente terzi", "Urto"];
+/* scheda leggera: questi campi compaiono solo per i tipi di evento elencati (o se contengono già dati, o con «Mostra tutti i campi») */
+const VEIC_TIPI = [...INC_TIPI, "Ingombro stradale", "Ingombro stradale - causa incidente terzi", "Reclamo automobilista"];
+const PERS_TIPI = [...INC_TIPI, "Malore passeggero", "Viaggiatore contuso"];
+const SOST_PER = [...INC_TIPI, "Atto vandalico", "Disservizio temporaneo per guasto", "Imbrattamento vettura"];
+/* lavori e fermate: nessun mezzo coinvolto, quindi niente linea/vettura, corse perse e sostituzione */
+const LAVORI_TIPI = ["Ripristino fermata", "Ripristino fermata (digitalizzazione)", "Spostamento temporaneo fermata", "Spostamento temporaneo fermata (digitalizzazione)", "Spostamento temporaneo percorso"];
+const NO_LAVORI = (t) => !LAVORI_TIPI.includes(t);
+/* interventi già aperti quando scegli il tipo */
+const INT_TIPO = { "Ingombro stradale": ["polizia_rc", "carro_attrezzi"], "Ingombro stradale - causa incidente terzi": ["polizia_rc", "carro_attrezzi"], "Viaggiatore contuso": ["ambulanza"], "Malore passeggero": ["ambulanza"], "Malore conducente": ["ambulanza"] };
+const TIPO_ICO = { "Atto vandalico": "🔨", "Attivazione estintore": "🧯", "Collisione": "💥", "Congestione stradale": "🚦", "Danni al materiale aziendale": "🛠️", "Disservizio temporaneo per guasto": "⚙️", "Distacco tensione rete aerea": "⚡", "Imbrattamento vettura": "🎨", "Incidente coinvolti": "💥", "Incidente terzi": "💥", "Ingombro stradale": "🚗", "Ingombro stradale - causa incidente terzi": "🚗", "Intervento Forze dell’Ordine in vettura aziendale": "👮", "Malore conducente": "🚑", "Malore passeggero": "🚑", "Manifestazione": "📣", "Reclamo automobilista": "🗣️", "Ripristino fermata": "🚏", "Ripristino fermata (digitalizzazione)": "🚏", "Rilancio tensione rete aerea": "⚡", "Spostamento temporaneo fermata": "🚏", "Spostamento temporaneo fermata (digitalizzazione)": "🚏", "Spostamento temporaneo percorso": "🚧", "Urto": "💥", "Viaggiatore contuso": "🤕", "Viaggiatore molesto": "⚠️" };
+const icoTipo = (t) => TIPO_ICO[t] ? TIPO_ICO[t] + " " : "";
+const SEZ_ICO = { tipo_evento: "🚌", auto_privata: "🚗", danni_atac: "🛠️", ambulanza: "🚓", linee_interessate: "🔀", evento: "✍️" };
+const perOk = (f, t) => typeof f.per === "function" ? f.per(t) : f.per.includes(t);
+const DANNI_TIPI = [...INC_TIPI, "Atto vandalico", "Danni al materiale aziendale"];
+const minIniz = (t) => String(t || "").charAt(0).toLowerCase() + String(t || "").slice(1);
+const veicTxt = (v, sep) => [v.targa || "targa n.d.", v.posizione && minIniz(v.posizione), v.conducente && "condotto da " + v.conducente,
+  (v.doc || v.docnum) && [v.doc || "documento", v.docnum && "n. " + v.docnum].filter(Boolean).join(" "), v.assicurazione && "assicurazione " + v.assicurazione].filter(Boolean).join(sep);
+/* schede vecchie: un'unica riga "Auto Privata coinvolta" (con più targhe e "(lato …)" diventa un veicolo per targa) */
+function veicoliVecchi(c) {
+  const t = String(c.auto_privata || "").trim();
+  if (!t && !c.posizione && !c.condotta && !c.documento && !c.assicurazione) return null;
+  const P = /\b[A-Z]{2}\s?\d{3}\s?[A-Z]{2}\b/g, targhe = t.toUpperCase().match(P) || [];
+  if (targhe.length > 1 && !c.condotta && !c.documento && !c.assicurazione) {
+    const resto = t.toUpperCase().replace(P, "").replace(/\((?:LATO\s+)?[^)]*\)/g, "").replace(/[\s\-–,;e]+/gi, "");
+    if (!resto) {
+      const out = [], pend = [];
+      for (const m of t.matchAll(/\b([A-Za-z]{2}\s?\d{3}\s?[A-Za-z]{2})\b|\(([^)]*)\)/g)) {
+        if (m[1]) { const v = { targa: m[1].toUpperCase().replace(/\s/g, ""), posizione: "" }; out.push(v); pend.push(v); }
+        else { const p = m[2].trim(), q = VEIC_POS.find((o) => o.toLowerCase() === p.toLowerCase()) || (p.charAt(0).toUpperCase() + p.slice(1)); pend.splice(0).forEach((v) => v.posizione = q); }
+      }
+      if (c.posizione) pend.forEach((v) => v.posizione = c.posizione);
+      return out;
+    }
+  }
+  return [{ targa: t, posizione: c.posizione || "", conducente: c.condotta || "", doc: c.documento || "", assicurazione: c.assicurazione || "" }];
+}
+const veicoliDi = (c) => { const l = (c.veicoli || []).filter((v) => v.targa || v.posizione || v.conducente || v.doc || v.docnum || v.assicurazione); if (l.length) return l; const o = veicoliVecchi(c); return o || []; };
+const elencoE = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + (/^[aeiou]/i.test(a[a.length - 1]) ? " ed " : " e ") + a[a.length - 1];
+const posFrase = (p, sosta) => { const l = String(p || "").trim().toLowerCase(); if (!l) return ""; return (sosta ? "in sosta " : "") + (/^lato /.test(l) ? "sul " + l : l === "doppia fila" ? "in doppia fila" : l); };
+/* "della vettura privata targata AB123CD in sosta sul lato destro" / "delle vetture private targate …, in sosta sul lato sinistro, e …, in sosta sul lato destro" */
+function fraseVeicoli(c, sosta) {
+  const L = veicoliDi(c).filter((v) => v.targa); if (!L.length) return "";
+  const G = []; for (const v of L) { const p = String(v.posizione || "").trim(); let g = G.find((x) => x.p.toLowerCase() === p.toLowerCase()); if (!g) G.push(g = { p, t: [] }); g.t.push(v.targa); }
+  const head = L.length === 1 ? "della vettura privata targata " : "delle vetture private targate ";
+  if (G.length === 1) return head + elencoE(G[0].t) + (G[0].p ? " " + posFrase(G[0].p, sosta) : "");
+  return head + G.map((g) => elencoE(g.t) + (g.p ? ", " + posFrase(g.p, sosta) : "")).join(", e ");
+}
+let mostraTutti = false;
+const tipoOra = () => { const t = document.getElementById("f_tipo_evento"); return !t || t.value === "__altro" ? "" : t.value; };
+function aggVeicInc() {
+  const b = document.getElementById("f_auto_privata"); if (!b) return;
+  const pieno = [...b.querySelectorAll(".vinc")].some((e) => (e.matches("input, select") ? e : e.querySelector("select")).value);
+  b.classList.toggle("incid", mostraTutti || pieno || INC_TIPI.includes(tipoOra()));
+}
+/* mostra solo i campi utili per il tipo di evento; un campo con dati resta sempre visibile */
+function aggVisibili() {
+  if (!document.getElementById("row_tipo_evento")) return;
+  const t = tipoOra(), c = readForm().campi; let nasc = 0;
+  for (const f of FIELDS) {
+    if (!f.per) continue;
+    const r = document.getElementById("row_" + f.k), vis = mostraTutti || perOk(f, t) || !!disp({ campi: c }, f);
+    r.classList.toggle("nascosto", !vis); if (!vis) nasc++;
+  }
+  aggVeicInc();
+  let n = 0;
+  document.querySelectorAll("#rows .sec").forEach((h) => {
+    let e = h.nextElementSibling, vis = false;
+    while (e && !e.classList.contains("sec")) { if (e.classList.contains("row") && !e.classList.contains("nascosto") && !e.hidden && !e.classList.contains("intoff")) vis = true; if (e.id === "chips") vis = true; e = e.nextElementSibling; }
+    h.classList.toggle("nascosto", !vis); if (vis) h.querySelector("b").textContent = ++n;
+  });
+  let bar = document.getElementById("mostraBar");
+  if (!bar) {
+    bar = document.createElement("div"); bar.id = "mostraBar"; bar.className = "mostrabar";
+    bar.innerHTML = '<span></span><button type="button" class="lnk"></button>';
+    bar.querySelector("button").addEventListener("click", () => { mostraTutti = !mostraTutti; aggVisibili(); });
+    document.getElementById("row_tipo_evento").appendChild(bar);
+  }
+  bar.hidden = !nasc && !mostraTutti;
+  bar.querySelector("span").textContent = mostraTutti ? "Stai vedendo tutti i campi." : t ? "Scheda ridotta: solo i campi utili per questo evento." : "Scegli il tipo di evento: compariranno i campi specifici.";
+  bar.querySelector("button").textContent = mostraTutti ? "Mostra solo i campi utili" : "Mostra tutti i campi";
+  if (typeof updateProgress === "function") updateProgress();
+}
 const FIELDS = [
   /* 1. l'evento e il mezzo Atac */
   { k: "tipo_evento", l: "Tipo Evento", t: "choice", options: ["Atto vandalico", "Attivazione estintore", "Collisione", "Congestione stradale", "Danni al materiale aziendale", "Disservizio temporaneo per guasto", "Distacco tensione rete aerea", "Imbrattamento vettura", "Incidente coinvolti", "Incidente terzi", "Ingombro stradale", "Ingombro stradale - causa incidente terzi", "Intervento Forze dell’Ordine in vettura aziendale", "Malore conducente", "Malore passeggero", "Manifestazione", "Reclamo automobilista", "Ripristino fermata", "Ripristino fermata (digitalizzazione)", "Rilancio tensione rete aerea", "Spostamento temporaneo fermata", "Spostamento temporaneo fermata (digitalizzazione)", "Spostamento temporaneo percorso", "Urto", "Viaggiatore contuso", "Viaggiatore molesto"], altro: true },
   { k: "ora_evento", l: "Ora Evento (inizio / fine)", t: "time" },
   { k: "luogo_evento", l: "Luogo Evento", ph: "Via / piazza, civico o incrocio, direzione", gps: true },
-  { k: "altezza_fermata", l: "Altezza fermata", ph: "Nome o codice della fermata" },
+  { k: "altezza_fermata", l: "Altezza fermata", ph: "Nome o codice della fermata", per: (t) => /^(Spostamento temporaneo|Ripristino) fermata/.test(t) },
   { k: "fermata", l: "Fonogramma fermata", t: "fermata", soloSe: true },
-  { k: "linea_orario", l: "Linea / Orario / Vettura", tpl: "Linea/Orario/Deposito", t: "pair", a: { k: "linea", l: "Linea", options: "LINEE", upper: true }, b: { k: "orario", l: "Orario" }, legacy: "linea_orario_deposito" },
+  { k: "linea_orario", per: NO_LAVORI, l: "Linea / Orario / Vettura", tpl: "Linea/Orario/Deposito", t: "pair", a: { k: "linea", l: "Linea", options: "LINEE", upper: true }, b: { k: "orario", l: "Orario" }, legacy: "linea_orario_deposito" },
   /* 2. il terzo coinvolto */
-  { k: "auto_privata", l: "Auto Privata coinvolta" },
-  { k: "posizione", l: "Posizione" },
-  { k: "condotta", l: "Condotta" },
-  { k: "documento", l: "Documento", t: "choice", options: ["Carta d’identità", "Passaporto", "Patente"], altro: true },
-  { k: "assicurazione", l: "Assicurazione" },
-  { k: "persone", l: "Persone coinvolte", t: "multi", store: "persone_list", add: "+ Aggiungi persona", item: "persona", card: true, vuoto: true,
+  { k: "auto_privata", l: "Veicoli privati coinvolti", t: "multi", store: "veicoli", add: "+ Aggiungi veicolo", item: "veicolo", card: true,
+    cols: [{ k: "targa", ph: "Targa", upper: true }, { k: "posizione", type: "select", ph: "Posizione", options: VEIC_POS, altro: true },
+           { k: "conducente", ph: "Conducente (cognome e nome)", inc: true, wide: true }, { k: "doc", type: "select", ph: "Documento", options: ["Carta d’identità", "Passaporto", "Patente"], altro: true, inc: true },
+           { k: "docnum", ph: "Numero documento", upper: true, inc: true }, { k: "assicurazione", ph: "Assicurazione (compagnia e n. polizza)", inc: true, wide: true }],
+    per: VEIC_TIPI, legacy: veicoliVecchi, clear: ["posizione", "condotta", "documento", "assicurazione"], fmt: (v) => veicTxt(v, " – ") },
+  { k: "persone", l: "Persone coinvolte", per: PERS_TIPI, t: "multi", store: "persone_list", add: "+ Aggiungi persona", item: "persona", card: true, vuoto: true,
     cols: [{ k: "cognome", ph: "Cognome" }, { k: "nome", ph: "Nome" }, { k: "nascita", ph: "Data di nascita", num: true }, { k: "luogo", ph: "Luogo di nascita" },
            { k: "residenza", ph: "Residenza (via, civico, città)", wide: true }, { k: "doc", type: "select", ph: "Documento", options: ["Carta d’identità", "Passaporto", "Patente"], altro: true },
            { k: "docnum", ph: "Numero documento", upper: true }],
     fmt: (c) => [[c.cognome, c.nome].filter(Boolean).join(" ") || "persona", c.nascita && "nato/a il " + c.nascita + (c.luogo ? " a " + c.luogo : ""), !c.nascita && c.luogo && "nato/a a " + c.luogo,
       c.residenza && "residente in " + c.residenza, (c.doc || c.docnum) && [c.doc || "documento", c.docnum && "n. " + c.docnum].filter(Boolean).join(" ")].filter(Boolean).join(", ") },
   /* 3. i danni */
-  { k: "danni_atac", l: "Danni Atac" },
-  { k: "danni_veicolo", l: "Danni Veicolo" },
+  { k: "danni_atac", l: "Danni Atac", per: DANNI_TIPI },
+  { k: "danni_veicolo", l: "Danni Veicolo", per: INC_TIPI },
   /* 4. chi interviene */
   { k: "ambulanza", l: "Ambulanza", t: "multi", store: "ambulanze", add: "+ Aggiungi ambulanza", item: "ambulanza",
     cols: [{ k: "numero", ph: "Numero", upper: true }, { k: "dalle", pre: "dalle", type: "time" }, { k: "alle", pre: "alle", type: "time" },
            { k: "codice", type: "select", ph: "Codice", options: ["Bianco", "Verde", "Giallo", "Rosso"] }, { k: "ospedale", type: "select", ph: "Trasportato a…", options: ["CTO Andrea Alesini", "Fatebenefratelli San Pietro", "Ospedale San Filippo Neri", "Ospedale San Giovanni Addolorata", "Ospedale Sandro Pertini", "Ospedale Sant’Andrea", "Ospedale Santo Spirito", "Policlinico Gemelli", "Policlinico Tor Vergata", "Policlinico Umberto I"], altro: true }, { k: "rifiuta", type: "check", label: "Rifiuta" }],
     fmt: (c) => [c.numero ? "Amb. " + c.numero : "Ambulanza", ...ORARI(c), c.codice && "codice " + c.codice, c.rifiuta ? "rifiuta il trasporto" : c.ospedale && "trasportato a " + c.ospedale].filter(Boolean).join(" – ") },
   { k: "polizia_rc", l: "Polizia Roma Capitale", tpl: "Pattuglia/Gruppo", t: "multi", store: "polizie", add: "+ Aggiungi pattuglia", item: "pattuglia",
-    cols: [{ k: "gruppo", type: "select", ph: "Gruppo", options: PL_GRUPPI, altro: true }, { k: "pattuglia", ph: "Pattuglia" }, { k: "dalle", pre: "dalle", type: "time" }, { k: "alle", pre: "alle", type: "time" }],
+    cols: [{ k: "gruppo", type: "select", ph: "Gruppo", options: PL_GRUPPI, altro: true }, { k: "pattuglia", ph: "Pattuglia" }, { k: "dalle", pre: "arrivo alle", type: "time" }],
     legacy: (c) => (c.gruppo || c.pattuglia || c.ora_intervento) ? { gruppo: c.gruppo || "", pattuglia: c.pattuglia || "", dalle: c.ora_intervento || "" } : null,
-    fmt: (c) => [c.gruppo || "Polizia Roma Capitale", c.pattuglia && "pattuglia " + c.pattuglia, ...ORARI(c)].filter(Boolean).join(" – ") },
+    fmt: (c) => [c.gruppo || "Polizia Roma Capitale", c.pattuglia && "pattuglia " + c.pattuglia, c.dalle && "arrivo alle " + c.dalle].filter(Boolean).join(" – ") },
   { k: "altre_forze", l: "Altre Forze dell’Ordine", tpl: "Ora Intervento", t: "multi", store: "forze", add: "+ Aggiungi pattuglia", item: "forza dell’ordine",
-    cols: [{ k: "corpo", type: "select", ph: "Corpo", options: ["Carabinieri", "Guardia di Finanza", "Polizia di Stato"], altro: true }, { k: "pattuglia", ph: "Pattuglia / sigla" }, { k: "dalle", pre: "dalle", type: "time" }, { k: "alle", pre: "alle", type: "time" }],
-    fmt: (c) => [c.corpo || "Forze dell’Ordine", c.pattuglia && "pattuglia " + c.pattuglia, ...ORARI(c)].filter(Boolean).join(" – ") },
+    cols: [{ k: "corpo", type: "select", ph: "Corpo", options: ["Carabinieri", "Guardia di Finanza", "Polizia di Stato"], altro: true }, { k: "pattuglia", ph: "Pattuglia / sigla" }, { k: "dalle", pre: "arrivo alle", type: "time" }],
+    fmt: (c) => [c.corpo || "Forze dell’Ordine", c.pattuglia && "pattuglia " + c.pattuglia, c.dalle && "arrivo alle " + c.dalle].filter(Boolean).join(" – ") },
   { k: "vigili_fuoco", l: "Vigili del Fuoco", t: "multi", store: "vvf", add: "+ Aggiungi squadra", item: "squadra",
     cols: [{ k: "squadra", ph: "Squadra / mezzo", upper: true }, { k: "dalle", pre: "dalle", type: "time" }, { k: "alle", pre: "alle", type: "time" }],
     fmt: (c) => [c.squadra ? "VV.F. " + c.squadra : "Vigili del Fuoco", ...ORARI(c)].filter(Boolean).join(" – ") },
   { k: "carro_attrezzi", l: "Carro Attrezzi", t: "multi", store: "carri", add: "+ Aggiungi carro attrezzi", item: "carro",
-    cols: [{ k: "targa", ph: "Targa", upper: true }, { k: "dalle", pre: "dalle", type: "time" }, { k: "alle", pre: "alle", type: "time" }],
-    fmt: (c) => [c.targa || "targa n.d.", ...ORARI(c)].filter(Boolean).join(" – ") },
+    cols: [{ k: "targa", ph: "Targa", upper: true }, { k: "dalle", pre: "dalle", type: "time" }, { k: "alle", pre: "alle", type: "time" }, { k: "rimosso", ph: "Veicolo rimosso (targa)", upper: true, list: "dl_targhe", wide: true }],
+    fmt: (c) => [c.targa || "targa n.d.", ...ORARI(c), c.rimosso && "rimuove " + c.rimosso].filter(Boolean).join(" – ") },
   { k: "ditta_lavori", l: "Ditta esecutrice lavori", t: "multi", store: "ditte", add: "+ Aggiungi ditta", item: "ditta",
     card: true, cols: [{ k: "nome", ph: "Nome ditta esecutrice" }, { k: "cf", ph: "Codice fiscale / P. IVA", upper: true }, { k: "sede", ph: "Sede legale (via, civico, CAP, città)", wide: true },
       { k: "perconto", ph: "Lavori per conto di (es. ATAC S.p.a. o ditta appaltatrice)", wide: true }, { k: "determina", ph: "Determina dirigenziale (n° e data)", wide: true }, { k: "gruppo", type: "select", ph: "Gruppo P.L. che ha emesso la determina", options: PL_GRUPPI, altro: true, wide: true }],
@@ -653,8 +760,8 @@ const FIELDS = [
   /* 5. effetti sul servizio */
   { k: "linee_interessate", l: "Linee interessate" },
   { k: "deviazioni", l: "Deviazioni", t: "yesno" },
-  { k: "corse_perse", l: "Corse perse", t: "corse" },
-  { k: "sostituzione", l: "Vettura in sostituzione", t: "multi", store: "sostituzioni", add: "+ Aggiungi vettura in sostituzione", item: "sostituzione", vuoto: true, soloSe: true, card: true,
+  { k: "corse_perse", l: "Corse perse", t: "corse", per: NO_LAVORI },
+  { k: "sostituzione", l: "Vettura in sostituzione", per: SOST_PER, t: "multi", store: "sostituzioni", add: "+ Aggiungi vettura in sostituzione", item: "sostituzione", vuoto: true, soloSe: true, card: true,
     cols: [{ k: "rientra", pre: "rientra", ph: "vettura" }, { k: "nuova", pre: "sostituita da", ph: "vettura" }, { k: "ora", pre: "in linea alle", type: "time" }],
     fmt: (c) => [c.rientra && "vett. " + c.rientra + " rientra in rimessa", c.nuova && (c.rientra ? "sostituita dalla vett. " : "vettura in sostituzione: vett. ") + c.nuova, c.ora && "in linea alle ore " + c.ora].filter(Boolean).join(", ") },
   /* 6. racconto e chiusura */
@@ -739,7 +846,7 @@ function buildRows() {
   box.innerHTML = "";
   let nSez = 0;
   for (const f of FIELDS) {
-    if (SEZIONI[f.k]) { const h = document.createElement("div"); h.className = "sec"; const b = document.createElement("b"); b.textContent = ++nSez; h.append(b, document.createTextNode(SEZIONI[f.k])); box.appendChild(h); }
+    if (SEZIONI[f.k]) { const h = document.createElement("div"); h.className = "sec"; h.dataset.k = f.k; const b = document.createElement("b"); b.textContent = ++nSez; const ic = document.createElement("i"); ic.className = "sico"; ic.textContent = SEZ_ICO[f.k] || ""; const nm = document.createElement("span"); nm.className = "snome"; nm.textContent = SEZIONI[f.k]; const rs = document.createElement("span"); rs.className = "sriass"; h.append(b, ic, nm, rs); box.appendChild(h); }
     const row = document.createElement("div"); row.className = "row"; row.id = "row_" + f.k;
     const id = "f_" + f.k;
     const lab = document.createElement("label"); lab.htmlFor = id; lab.textContent = f.l + ":";
@@ -748,7 +855,7 @@ function buildRows() {
       el = document.createElement("div"); el.className = "cell";
       const sel = document.createElement("select"); sel.id = id; sel.name = f.k;
       sel.appendChild(new Option("— scegli —", ""));
-      for (const o of alpha(f.options)) sel.appendChild(new Option(o, o));
+      for (const o of alpha(f.options)) sel.appendChild(new Option(f.k === "tipo_evento" ? icoTipo(o) + o : o, o));
       if (f.altro) sel.appendChild(new Option("Altro…", "__altro"));
       const other = document.createElement("input"); other.type = "text"; other.className = "altro"; other.id = id + "_altro";
       other.placeholder = "Specifica " + f.l.toLowerCase(); other.setAttribute("aria-label", f.l + ": altro"); other.hidden = true;
@@ -949,7 +1056,7 @@ function addRow(f, box, c) {
         other.dataset.altroFor = col.k; other.addEventListener("input", onEdit);
         if (v0 && !col.options.includes(v0)) { inp.value = "__altro"; other.value = v0; } else { inp.value = v0; other.hidden = true; }
         inp.addEventListener("change", () => { other.hidden = inp.value !== "__altro"; if (!other.hidden) other.focus(); onEdit(); });
-        wrap.append(inp, other); row.appendChild(wrap);
+        wrap.append(inp, other); row.appendChild(wrap); if (col.inc) wrap.classList.add("vinc");
       } else { inp.value = v0; inp.addEventListener("change", onEdit); }
     } else if (col.type === "check") {
       const lab = document.createElement("label"); lab.className = "chk";
@@ -958,8 +1065,10 @@ function addRow(f, box, c) {
     } else {
       inp = document.createElement("input"); inp.type = col.type || "text"; inp.placeholder = col.ph || ""; inp.value = c[col.k] || "";
       if (col.upper) inp.autocapitalize = "characters";
+      if (col.list) inp.setAttribute("list", col.list);
     if (col.num) { inp.inputMode = "numeric"; inp.addEventListener("blur", () => { const d = inp.value.replace(/\D/g, ""); if (d.length === 8) { inp.value = d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4); onEdit(); } }); }
     if (col.wide) inp.classList.add("wide");
+    if (col.inc) inp.classList.add("vinc");
       inp.addEventListener("input", onEdit); tpl.push(col.type === "time" ? "minmax(92px, 0.8fr)" : (col.w || "minmax(0, 1fr)"));
     }
     inp.dataset.k = col.k; inp.setAttribute("aria-label", (col.ph || col.pre || col.label) + " " + f.item + " " + n);
@@ -1044,7 +1153,7 @@ function readForm() {
         }
         return o;
       }).filter((o) => f.cols.some((col) => o[col.k]));
-      v[f.k] = "";
+      v[f.k] = ""; for (const k of f.clear || []) v[k] = "";
     }
     else if (f.t === "pair") {
       const typed = $("#f_" + f.k + "_altro").value.trim();
@@ -1086,8 +1195,9 @@ function fillForm(rec) {
     else if (f.t === "multi") {
       el.querySelectorAll(".carro").forEach((r) => r.remove());
       const old = f.legacy ? f.legacy(c) : (val ? { [f.cols[0].k]: val } : null);
-      const list = (c[f.store] && c[f.store].length) ? c[f.store] : old ? [old] : f.vuoto ? [] : [{}];
+      const list = (c[f.store] && c[f.store].length) ? c[f.store] : old ? [].concat(old) : f.vuoto ? [] : [{}];
       list.forEach((x) => addRow(f, el, x));
+
     }
     else if (f.t === "pair") {
       const other = $("#f_" + f.k + "_altro"), a = c[f.a.k] || "", opts = f.a.options === "LINEE" ? LINEE : f.a.options;
@@ -1098,6 +1208,9 @@ function fillForm(rec) {
     else if (f.t === "fermata") { costruisciFermata(); for (const [k] of FM_CAMPI) { const i = $("#f_" + k); if (!i) continue; if (i.type === "checkbox") i.checked = k in c ? !!c[k] : true; else i.value = c[k] || (i.tagName === "SELECT" ? i.options[0].value : ""); } setTimeout(aggFermata, 0); }
     else el.value = val;
   }
+  mostraTutti = false; aggVisibili();
+  setTimeout(() => { const dl = document.getElementById("dl_targhe"); if (dl) { dl.innerHTML = ""; for (const v of veicoliDi((rec && rec.campi) || {})) if (v.targa) dl.appendChild(new Option(v.targa, v.targa)); }
+    document.querySelectorAll("#rows .sec").forEach((h) => { const p = h.querySelector(".prog"), piena = !!(rec && current) && p && !p.hidden && p.classList.contains("full") && h.dataset.k !== "evento"; if (window.chiudiSez) chiudiSez(h, piena); }); }, 0);
   renderList();
 }
 /* what goes in the exported cell */
@@ -1114,7 +1227,7 @@ function disp(rec, f) {
     const list = rec.campi[f.store] || [];
     if (list.length) return list.map(f.fmt).join("\n");
     const old = f.legacy ? f.legacy(rec.campi) : null;
-    return old ? f.fmt(old) : (rec.campi[f.k] || "");
+    return old ? [].concat(old).map(f.fmt).join("\n") : (rec.campi[f.k] || "");
   }
   if (f.t === "pair") {
     const c = rec.campi, extra = lineeConOE(c).slice(1).map(lineaTxt).filter(Boolean);
@@ -1186,7 +1299,7 @@ function renderList() {
   for (const r of rows) {
     const li = document.createElement("li"); li.className = "item" + (r.id === current ? " on" : ""); li.tabIndex = 0;
     li.innerHTML = '<span class="t"></span><span class="m"></span>';
-    li.querySelector(".t").textContent = title(r); li.querySelector(".m").textContent = meta(r);
+    li.querySelector(".t").textContent = icoTipo(r.campi.tipo_evento) + title(r); li.querySelector(".m").textContent = meta(r);
     if (typeof isOpen === "function" && isOpen(r)) { const b = document.createElement("span"); b.className = "badge"; b.textContent = "in corso"; li.querySelector(".t").appendChild(b); }
     const open = async () => { if (dirty) await save(false); current = r.id; dirty = false; fillForm(r); status("Scheda aperta dall’archivio", "ok"); if (matchMedia("(max-width: 900px)").matches) $("#sheet").scrollIntoView({ block: "start" }); };
     li.addEventListener("click", open);
@@ -1234,7 +1347,7 @@ async function makePDF(rec) {
   doc.setFont("helvetica", "bolditalic"); doc.setFontSize(20); doc.setTextColor(...RED);
   doc.text("Raccolta Dati Evento", 297.6, 62, { align: "center" });
   if (rec.campi.progressivo) { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(110, 100, 100); doc.text(rec.campi.progressivo + " · " + itDate(rec.data), 533, 62, { align: "right" }); }
-  const PF = FIELDS.filter((f) => !f.soloSe || disp(rec, f));
+  const PF = FIELDS.filter((f) => (!f.soloSe || disp(rec, f)) && (!f.per || perOk(f, rec.campi.tipo_evento || "") || disp(rec, f)));
   const body = PF.map((f) => [f.l + ":", disp(rec, f)]);
   /* PDF modificabile: ogni valore è un campo compilabile, già riempito */
   const fields = [];
@@ -1549,6 +1662,7 @@ function updateProgress() {
   for (const f of FIELDS) {
     if (SEZIONI[f.k]) { flush(); sec = $("#row_" + f.k).previousElementSibling; while (sec && !sec.classList.contains("sec")) sec = sec.previousElementSibling; tot = 0; ok = 0; }
     if (INTERVENTI.includes(f.k)) continue;   // gli interventi sono facoltativi
+    { const r = $("#row_" + f.k); if (r && (r.hidden || r.classList.contains("nascosto"))) continue; }
     tot++; if (disp({ campi: c }, f)) ok++;
   }
   flush();
@@ -1591,7 +1705,7 @@ function bozza(rec) {
   s += ", " + (LL.length ? LL.map(lfr).join("; ") : "la vettura ____");
   s += ", " + (TIPO_FRASE[c.tipo_evento] || (c.tipo_evento ? "segnalava: " + c.tipo_evento.toLowerCase() : "…")) + ".";
   p.push(s);
-  if (c.auto_privata) p.push("Veicolo privato coinvolto: " + c.auto_privata + (c.posizione ? ", " + c.posizione.toLowerCase() : "") + ".");
+  { const VP = veicoliDi(c); if (VP.length) p.push((VP.length > 1 ? "Veicoli privati coinvolti: " : "Veicolo privato coinvolto: ") + VP.map((v) => veicTxt(v, ", ")).join("; ") + "."); }
   const inter = FIELDS.filter((f) => INTERVENTI.includes(f.k) && hasMulti(c, f)).map((f) => (f.k === "ditta_lavori" ? "ditta " : "") + disp(rec, f).replace(/\n/g, "; "));
   if (inter.length) p.push("Sul posto intervenivano: " + inter.join("; ") + ".");
   if (c.deviazioni_sn === "SI") { const DL = c.dev_list || []; p.push(DL.length ? (DL.length > 1 ? "Venivano attivate le deviazioni: " : "Veniva attivata la deviazione: ") + DL.map(fraseDev).join("; ") + "." : "Veniva attivata una deviazione" + (c.linee_interessate ? " per le linee " + c.linee_interessate : "") + "."); }
@@ -1647,7 +1761,7 @@ function ask(title, msg, buttons, text) {
   return new Promise((ok) => {
     const bg = document.createElement("div"); bg.className = "modal"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true");
     const box = document.createElement("div"); box.className = "mbox";
-    const h = document.createElement("h3"); h.textContent = title; const p = document.createElement("p"); p.textContent = msg; box.append(h, p);
+    const h = document.createElement("h3"); h.textContent = title; const p = document.createElement("p"); p.textContent = msg; p.style.whiteSpace = "pre-line"; box.append(h, p);
     if (text != null) { const ta = document.createElement("textarea"); ta.value = text; ta.readOnly = true; box.appendChild(ta); setTimeout(() => ta.select(), 50); }
     const row = document.createElement("div"); row.className = "mbtns";
     for (const [lab, val, primary] of buttons) { const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (primary ? " primary" : ""); b.textContent = lab; b.addEventListener("click", () => { bg.remove(); ok(val); }); row.appendChild(b); }
@@ -1655,10 +1769,32 @@ function ask(title, msg, buttons, text) {
   });
 }
 /* controllo dei dati chiave prima di esportare o inviare */
-function missing(rec) { return KEY.filter(([k]) => !String(rec.campi[k] || "").trim()).map(([, l]) => l); }
+function missing(rec) { const lav = LAVORI_TIPI.includes(rec.campi.tipo_evento); return KEY.filter(([k]) => !(lav && (k === "vettura" || k === "linea")) && !String(rec.campi[k] || "").trim()).map(([, l]) => l); }
+/* cose che non tornano: orari mancanti o diversi tra campi e testo */
+function incoerenze(rec) {
+  const c = rec.campi, W = [], txt = String(c.evento || ""), hh = (x) => String(x || "").replace(".", ":").padStart(5, "0");
+  const DV = (c.dev_list || []).filter(devPiena);
+  if (c.deviazioni_sn === "SI") for (const d of DV) if (d.dalle && !d.alle) W.push("la deviazione" + (d.linea ? " della linea " + d.linea : "") + " ha l’ora di inizio (" + d.dalle + ") ma non quella di fine");
+  const md = txt.match(/deviazion[ei][^.]*?dalle(?: ore)? (\d{1,2}[:.]\d{2})(?:[^.]*?alle(?: ore)? (\d{1,2}[:.]\d{2}))?/i);
+  if (md && DV[0]) {
+    if (DV[0].dalle && hh(md[1]) !== hh(DV[0].dalle)) W.push("nel testo la deviazione inizia alle " + hh(md[1]) + ", nei campi alle " + DV[0].dalle);
+    if (md[2] && DV[0].alle && hh(md[2]) !== hh(DV[0].alle)) W.push("nel testo la deviazione finisce alle " + hh(md[2]) + ", nei campi alle " + DV[0].alle);
+    if (md[2] && !DV[0].alle) W.push("nel testo la deviazione finisce alle " + hh(md[2]) + ": manca nei campi");
+  }
+  const mr = txt.match(/ripristinat[ao][^.]*?(?:alle )?(?:ore )?(\d{1,2}[:.]\d{2})/i) || txt.match(/(\d{1,2}[:.]\d{2})[^.]*?ripristinat[ao]/i);
+  if (mr && c.fine_evento && hh(mr[1]) !== hh(c.fine_evento)) W.push("nel testo il ripristino è alle " + hh(mr[1]) + ", la fine evento è alle " + c.fine_evento);
+  const t0 = minuti(c.ora_evento);
+  if (t0 != null) for (const f of FIELDS) if (INTERVENTI.includes(f.k)) for (const x of c[f.store] || []) { const m = minuti(x.dalle); if (m != null && m < t0 && t0 - m < 360) W.push((CHIP[f.k] || f.l) + " arriva alle " + x.dalle + ", prima dell’inizio evento (" + c.ora_evento + ")"); }
+  for (const k of c.carri || []) { if (minuti(k.alle) != null && minuti(k.dalle) != null && minuti(k.alle) < minuti(k.dalle)) W.push("il carro attrezzi " + (k.targa || "") + " finisce (" + k.alle + ") prima di iniziare (" + k.dalle + ")"); }
+  const TG = veicoliDi(c).map((v) => String(v.targa || "").toUpperCase());
+  for (const k of c.carri || []) if (k.rimosso && TG.length && !TG.includes(k.rimosso.toUpperCase())) W.push("il carro attrezzi rimuove " + k.rimosso + ", che non è tra i veicoli coinvolti");
+  if (c.fine_evento && t0 != null && minuti(c.fine_evento) < t0 && t0 - minuti(c.fine_evento) < 360) W.push("la fine evento (" + c.fine_evento + ") è prima dell’inizio (" + c.ora_evento + ")");
+  return W;
+}
 async function checkBeforeSend(rec, what) {
-  const m = missing(rec); if (!m.length) return true;
-  return ask("Mancano alcuni dati", "Nella scheda manca" + (m.length > 1 ? "no: " : ": ") + m.join(", ") + ". Vuoi " + what + " lo stesso?", [["Torna a compilare", false], [what.charAt(0).toUpperCase() + what.slice(1) + " lo stesso", true, true]]);
+  const m = missing(rec), w = incoerenze(rec); if (!m.length && !w.length) return true;
+  const msg = [m.length && "Manca" + (m.length > 1 ? "no: " : ": ") + m.join(", ") + ".", w.length && "Da controllare:\n" + w.map((x) => "• " + x.charAt(0).toUpperCase() + x.slice(1)).join("\n")].filter(Boolean).join("\n\n") + "\n\nVuoi " + what + " lo stesso?";
+  return ask(w.length ? "Controlla la scheda" : "Mancano alcuni dati", msg, [["Torna a compilare", false], [what.charAt(0).toUpperCase() + what.slice(1) + " lo stesso", true, true]]);
 }
 /* tema chiaro / scuro / automatico */
 function applyTheme(t) {
@@ -1758,30 +1894,38 @@ const MOTIVO = {
 };
 const senzaPunto = (s) => String(s || "").trim().replace(/[.\s]+$/, "");
 const luogoPulito = (c) => [String(c.luogo_evento || "").replace(/\s*\(GPS[^)]*\)/, "").replace(/\s*–\s*GPS.*$/, "").trim(), c.altezza_fermata ? "altezza fermata " + c.altezza_fermata : ""].filter(Boolean).join(", ");
+const minuti = (o) => { const m = String(o || "").match(/^(\d{1,2})[:.](\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
 function testoRAG(rec) {
   const c = rec.campi, P = getProfile(), out = [];
   const luogo = luogoPulito(c);
   let tipo = c.tipo_evento || "";
   let s = "In data odierna in servizio di sorveglianza presso il settore " + (P.settore || "Nord") + ", venivo inviato dalla centrale operativa" + (luogo ? " in " + luogo : "") + " per " + (MOTIVO[tipo] || (tipo ? tipo.toLowerCase() : "…"));
-  if (tipo === "Ingombro stradale" && c.auto_privata) s += " da parte della vettura privata targata " + senzaPunto(c.auto_privata) + (c.posizione ? " in sosta sul " + c.posizione.toLowerCase().replace(/^lato /, "lato ") : "");
+  if (tipo === "Ingombro stradale" && fraseVeicoli(c, true)) s += " da parte " + fraseVeicoli(c, true);
+  else if (tipo === "Ingombro stradale - causa incidente terzi" && fraseVeicoli(c)) s += ", che coinvolgeva " + fraseVeicoli(c).replace(/^della /, "la ").replace(/^delle /, "le ");
   out.push(s + ".");
   const LLr = lineeConOE(c).filter((x) => x.vettura || x.linea || x.oe);
   if (LLr.length) {
     const parti = LLr.map((x) => (x.vettura || x.linea ? "la vettura " + (x.vettura || "____") + (x.linea ? " in servizio sulla linea " + x.linea + (x.orario ? " orario " + orarioLettere(x.orario) : "") : "") : "") + (x.oe ? (x.vettura || x.linea ? ", condotta dall’operatore d’esercizio " : "l’operatore d’esercizio ") + x.oe + (x.matricola ? ", matricola " + x.matricola : "") : ""));
-    let v = (c.ora_evento ? "Alle ore " + c.ora_evento + " " : "") + "l’evento coinvolgeva " + parti.reduce((acc, p, i) => i === 0 ? p : acc + (/operatore/.test(parti[i - 1]) ? ", e " : " e ") + p, "");
+    const oraNelTesto = c.ora_evento && String(c.evento || "").includes(c.ora_evento);
+    let v = (c.ora_evento && !oraNelTesto ? "Alle ore " + c.ora_evento + " " : "") + "l’evento coinvolgeva " + parti.reduce((acc, p, i) => i === 0 ? p : acc + (/operatore/.test(parti[i - 1]) ? ", e " : " e ") + p, "");
     out.push(cap(v) + ".");
   } else if (c.ora_evento) out.push("L’evento si verificava alle ore " + c.ora_evento + ".");
   if (c.evento) out.push(senzaPunto(c.evento) + ".");
-  const DVr = (c.dev_list || []).filter((d) => d.percorso || d.dalle || d.alle || d.pv_orario || d.pv_vett || d.pv_matr || d.pv_nome);
-  if (c.deviazioni_sn === "SI" && DVr.length) out.push(cap(DVr.map((d) => "la linea " + (d.linea || "") + " veniva deviata" + (d.dalle ? " dalle ore " + d.dalle : "") + (d.alle ? " alle ore " + d.alle : "") + (d.percorso ? " con il seguente percorso: " + (s0 => s0.charAt(0).toLowerCase() + s0.slice(1))(senzaPunto(d.percorso).replace(/\n+/g, ", ")) : "") + (primaDev(d) ? " (" + primaDev(d) + ")" : "")).join("; ").replace(/linea  veniva/g, "linea veniva")) + ".");
-  else if (c.deviazioni_sn === "SI" && !(c.dev_list || []).length && c.deviazioni) out.push("La linea veniva così deviata: " + senzaPunto(c.deviazioni).replace(/\n+/g, ", ") + ".");
-  for (const p of c.polizie || []) { if (!p.pattuglia && !p.gruppo) continue; const g = String(p.gruppo || "").replace(/^(\d+°)\s*/, "$1 gruppo "); out.push((p.dalle ? "Alle ore " + p.dalle + " i" : "I") + "nterveniva la pattuglia " + (p.pattuglia || "") + (g ? " del " + g : "") + " di Roma Capitale che verbalizzava l’accaduto."); }
-  for (const p of c.forze || []) { if (!p.corpo && !p.pattuglia) continue; out.push((p.dalle ? "Alle ore " + p.dalle + " i" : "I") + "nterveniva " + (p.corpo ? "una pattuglia dei " + p.corpo.replace(/^Polizia di Stato$/, "la Polizia di Stato").replace(/^Carabinieri$/, "Carabinieri").replace(/^Guardia di Finanza$/, "la Guardia di Finanza") : "una pattuglia") + (p.pattuglia ? " (" + p.pattuglia + ")" : "") + "."); }
-  for (const a of c.ambulanze || []) { if (!a.numero && !a.dalle) continue; out.push((a.dalle ? "Alle ore " + a.dalle + " g" : "G") + "iungeva sul posto l’ambulanza" + (a.numero ? " " + a.numero : "") + (a.codice ? " in codice " + a.codice.toLowerCase() : "") + (a.rifiuta ? "; la persona soccorsa rifiutava il trasporto" : a.ospedale ? ", che trasportava la persona soccorsa presso " + a.ospedale : "") + "."); }
-  for (const v of c.vvf || []) { if (!v.squadra && !v.dalle) continue; out.push((v.dalle ? "Alle ore " + v.dalle + " i" : "I") + "ntervenivano i Vigili del Fuoco" + (v.squadra ? " (" + v.squadra + ")" : "") + "."); }
-  for (const k of c.carri || []) { if (!k.targa && !k.dalle) continue; out.push((k.dalle ? "Alle ore " + k.dalle + " i" : "I") + "nterveniva il carro attrezzi" + (k.targa ? " targato " + k.targa : "") + (k.alle ? " che terminava la rimozione alle " + k.alle : "") + "."); }
+  /* cronologia: deviazioni, interventi e ripristino in ordine di orario */
+  const T0 = minuti(c.ora_evento), crono = [], senza = [];
+  const metti = (ora, frase) => { const m = minuti(ora); if (m == null) senza.push(frase); else crono.push({ m: T0 == null ? m : (m - T0 + 1440) % 1440, frase }); };
   for (const d of c.ditte || []) { if (!d.nome) continue; out.push("Sul posto operava la ditta " + d.nome + (d.determina ? " (determina dirigenziale " + d.determina + ")" : "") + "."); }
-  if (c.fine_evento) out.push("Alle ore " + c.fine_evento + (c.deviazioni_sn === "SI" ? " la linea veniva ripristinata sul normale itinerario." : " la situazione tornava regolare."));
+  const DVr = (c.dev_list || []).filter((d) => d.percorso || d.dalle || d.alle || d.pv_orario || d.pv_vett || d.pv_matr || d.pv_nome);
+  if (c.deviazioni_sn === "SI" && DVr.length) for (const d of DVr) metti(d.dalle, cap("la linea " + (d.linea || "") + " veniva deviata" + (d.dalle ? " dalle ore " + d.dalle : "") + (d.alle ? " alle ore " + d.alle : "") + (d.percorso ? " con il seguente percorso: " + (s0 => s0.charAt(0).toLowerCase() + s0.slice(1))(senzaPunto(d.percorso).replace(/\n+/g, ", ")) : "") + (primaDev(d) ? " (" + primaDev(d) + ")" : "")).replace(/linea  veniva/g, "linea veniva") + ".");
+  else if (c.deviazioni_sn === "SI" && !(c.dev_list || []).length && c.deviazioni) senza.push("La linea veniva così deviata: " + senzaPunto(c.deviazioni).replace(/\n+/g, ", ") + ".");
+  for (const p of c.polizie || []) { if (!p.pattuglia && !p.gruppo) continue; const g = String(p.gruppo || "").replace(/^(\d+°)\s*/, "$1 gruppo "); metti(p.dalle, (p.dalle ? "Alle ore " + p.dalle + " i" : "I") + "nterveniva la pattuglia " + (p.pattuglia || "") + (g ? " del " + g : "") + " di Roma Capitale che verbalizzava l’accaduto."); }
+  for (const p of c.forze || []) { if (!p.corpo && !p.pattuglia) continue; metti(p.dalle, (p.dalle ? "Alle ore " + p.dalle + " i" : "I") + "nterveniva " + (p.corpo ? "una pattuglia dei " + p.corpo.replace(/^Polizia di Stato$/, "la Polizia di Stato").replace(/^Carabinieri$/, "Carabinieri").replace(/^Guardia di Finanza$/, "la Guardia di Finanza") : "una pattuglia") + (p.pattuglia ? " (" + p.pattuglia + ")" : "") + "."); }
+  for (const a of c.ambulanze || []) { if (!a.numero && !a.dalle) continue; metti(a.dalle, (a.dalle ? "Alle ore " + a.dalle + " g" : "G") + "iungeva sul posto l’ambulanza" + (a.numero ? " " + a.numero : "") + (a.codice ? " in codice " + a.codice.toLowerCase() : "") + (a.rifiuta ? "; la persona soccorsa rifiutava il trasporto" : a.ospedale ? ", che trasportava la persona soccorsa presso " + a.ospedale : "") + "."); }
+  for (const v of c.vvf || []) { if (!v.squadra && !v.dalle) continue; metti(v.dalle, (v.dalle ? "Alle ore " + v.dalle + " i" : "I") + "ntervenivano i Vigili del Fuoco" + (v.squadra ? " (" + v.squadra + ")" : "") + "."); }
+  for (const k of c.carri || []) { if (!k.targa && !k.dalle) continue; metti(k.dalle, (k.dalle ? "Alle ore " + k.dalle + " i" : "I") + "nterveniva il carro attrezzi" + (k.targa ? " targato " + k.targa : "") + (k.rimosso ? (k.alle ? " che terminava la rimozione della vettura privata targata " + k.rimosso + " alle " + k.alle : " che rimuoveva la vettura privata targata " + k.rimosso) : (k.alle ? " che terminava la rimozione alle " + k.alle : "")) + "."); }
+  const testoEv = String(c.evento || "");
+  if (c.fine_evento && !(testoEv.includes(c.fine_evento) && /ripristin|regolar/i.test(testoEv))) metti(c.fine_evento, "Alle ore " + c.fine_evento + (c.deviazioni_sn === "SI" ? " la linea veniva ripristinata sul normale itinerario." : " la situazione tornava regolare."));
+  crono.sort((x, y) => x.m - y.m).forEach((x) => out.push(x.frase)); senza.forEach((f) => out.push(f));
   const fin = [];
   if (c.deviazioni_sn === "SI" && c.ora_evento && c.fine_evento && !(c.dev_list || []).some((d) => d.dalle || d.alle)) fin.push("la linea rimaneva in deviazione dalle " + c.ora_evento + " alle " + c.fine_evento);
   if (c.corse_list && c.corse_list.length) { const fr = c.corse_list.map(fraseCorse).filter(Boolean); if (fr.length) fin.push("si registrava quanto segue: " + fr.join(", ")); }
@@ -1871,7 +2015,7 @@ function openRAG() {
   });
   $r("#rg_close").addEventListener("click", () => { keep(); bg.remove(); });
   $r("#rg_pdf").addEventListener("click", async () => {
-    keep(); if (dirty) await save(false);
+    keep(); if (!(await checkBeforeSend(readForm(), "esportare"))) return; if (dirty) await save(false);
     const r = readForm(); const b = $r("#rg_pdf"); b.disabled = true; b.textContent = "Preparo…";
     try { await offer(ragName(r), await makeRAG(r)); } catch (e) { console.error(e); toast("Non riesco a creare il PDF del rapporto."); }
     b.disabled = false; b.textContent = "Esporta R.A.G.";
@@ -2712,8 +2856,7 @@ function testoEmailFono(rec) {
     (c.tipo_evento || "Evento") + (dev ? " con deviazione" : ""),
     "Data e ora: " + itDate(rec.data) + (c.ora_evento ? (c.fine_evento ? ", dalle " + c.ora_evento + " alle " + c.fine_evento : ", ore " + c.ora_evento) : ""),
     luogo && "Luogo: " + luogo + (c.altezza_fermata ? " (fermata " + c.altezza_fermata + ")" : ""),
-    c.auto_privata && "Auto privata coinvolta: targata " + c.auto_privata + (c.posizione ? ", " + String(c.posizione).charAt(0).toLowerCase() + String(c.posizione).slice(1) : ""),
-    c.condotta && "Condotta da: " + c.condotta + [c.documento && " – documento " + c.documento, c.assicurazione && " – assicurazione " + c.assicurazione].filter(Boolean).join(""),
+    ...(() => { const VP = veicoliDi(c); return VP.length === 1 ? ["Auto privata coinvolta: targata " + veicTxt(VP[0], ", ")] : VP.length ? ["Auto private coinvolte:", ...VP.map((v) => "– " + veicTxt(v, ", "))] : []; })(),
     c.danni_atac && "Danni Atac: " + c.danni_atac,
     c.danni_veicolo && "Danni veicolo: " + c.danni_veicolo,
     altre.length && "Altre linee interessate: " + altre.join(", "),
@@ -2825,13 +2968,14 @@ function enhance3() {
     if (v !== el.value) { el.value = v; onEdit(); }
   });
 }
-/* linee interessate: l'app aggiunge da sola le linee deviate (e toglie quelle che aveva messo lei) */
+/* linee interessate: l'app aggiunge da sola le linee delle vetture e quelle deviate (e toglie quelle che aveva messo lei) */
+const lineeAuto = (c) => [...new Set([...tutteLinee(c).map((x) => x.linea), ...(c.dev_list || []).map((d) => d.linea)].map((l) => String(l || "").trim().toUpperCase()).filter((l) => l && l !== "__ALTRO"))];
 function lineeDeviate() {
   const li = $("#f_linee_interessate"); if (!li) return false;
   let dl = $("#dl_devlinee"); if (!dl) { dl = document.createElement("datalist"); dl.id = "dl_devlinee"; document.body.appendChild(dl); }
   const c = readForm().campi;
   dl.innerHTML = ""; for (const x of tutteLinee(c)) if (x.linea) dl.appendChild(new Option(x.linea, x.linea));
-  const dev = [...new Set((c.dev_list || []).map((d) => d.linea).filter(Boolean))];
+  const dev = lineeAuto(c);
   let prev = []; try { prev = JSON.parse(li.dataset.auto || "[]"); } catch {}
   let tok = li.value.split(/[,;]+/).map((t) => t.trim()).filter(Boolean);
   tok = tok.filter((t) => !(prev.includes(t.toUpperCase()) && !dev.includes(t.toUpperCase())));
@@ -2842,7 +2986,7 @@ function lineeDeviate() {
 const _onEditLI = onEdit;
 onEdit = function () { _onEditLI(); clearTimeout(onEdit.tli); onEdit.tli = setTimeout(() => { if (lineeDeviate()) _onEditLI(); try { invRow(); } catch {} }, 350); };
 const _fillFormLI = fillForm;
-fillForm = function (rec) { _fillFormLI(rec); try { invRow(); } catch {} const li = $("#f_linee_interessate"); if (li) li.dataset.auto = JSON.stringify([...new Set(((rec && rec.campi.dev_list) || []).map((d) => d.linea).filter(Boolean))]); };
+fillForm = function (rec) { _fillFormLI(rec); try { invRow(); } catch {} const li = $("#f_linee_interessate"); if (li) li.dataset.auto = JSON.stringify(rec ? lineeAuto(rec.campi) : []); };
 /* fine evento (accanto all'ora) e operatori delle schede vecchie */
 const _readFormGPS = readForm;
 readForm = function () { const r = _readFormGPS(); if (gpsCoords) r.campi.luogo_gps = gpsCoords; return r; };
@@ -2924,6 +3068,7 @@ $("#logo").src = LOGO_PNG;
 buildRows(); enhance(); enhance2(); enhance3(); fillForm(null);
 $("#bDup").addEventListener("click", duplicate);
 $("#bReset").addEventListener("click", resetSheet);
+$("#bSvuota").addEventListener("click", resetSheet);
 $("#mReset").addEventListener("click", resetSheet);
 $("#bRiep").addEventListener("click", copyRiepilogo);
 $("#bSave").addEventListener("click", () => save(true));
@@ -2955,7 +3100,7 @@ function sulPosto() {
     '<button type="button" class="spbtn" data-sp="gps"><b>📍</b>Luogo dal GPS<span></span></button>' +
     '<button type="button" class="spbtn" data-sp="mappa"><b>🚌</b>Prendi dalla mappa<span></span></button>' +
     '<button type="button" class="spbtn" data-sp="foto"><b>📷</b>Foto<span></span></button></div>' +
-    '<div><div class="sptit">Tipo evento</div><div class="sptipi">' + tipi.map((t) => '<button type="button" data-tipo="' + esc(t) + '">' + esc(t) + "</button>").join("") + '<button type="button" data-tipo="__altro">Altro…</button></div></div>' +
+    '<div><div class="sptit">Tipo evento</div><div class="sptipi">' + tipi.map((t) => '<button type="button" data-tipo="' + esc(t) + '">' + esc(icoTipo(t) + t) + "</button>").join("") + '<button type="button" data-tipo="__altro">Altro…</button></div></div>' +
     '<button type="button" class="spgo" data-sp="vai">Continua nella scheda →</button>';
   document.body.appendChild(ov); document.body.classList.add("spopen");
   const lab = (k, txt, on) => { const b = ov.querySelector('[data-sp="' + k + '"]'); b.querySelector("span").textContent = txt; b.classList.toggle("on", !!on); };
@@ -3439,6 +3584,38 @@ const browserDownloads = {
     if (localStorage.getItem("rde_sync_on")) loadFirebase().catch((e) => console.error(e));
   }
   
+  /* A. barra fissa con tipo e numero della scheda */
+  { const st = document.createElement("div"); st.id = "stickyTipo"; st.innerHTML = '<span class="st-t"></span><span class="st-m"></span>'; document.body.appendChild(st);
+    const agg = () => { const row = document.getElementById("row_tipo_evento"); if (!row) return; const c = readForm().campi, t = c.tipo_evento; const r = row.getBoundingClientRect();
+      st.querySelector(".st-t").textContent = t ? icoTipo(t) + t : "Scheda senza tipo"; st.querySelector(".st-m").textContent = [c.progressivo, itDate(($("#f_data") || {}).value || "")].filter(Boolean).join(" · ");
+      st.classList.toggle("on", r.bottom < 0 && !$("main").hidden); };
+    addEventListener("scroll", () => { clearTimeout(agg.t); agg.t = setTimeout(agg, 60); }, { passive: true }); document.addEventListener("change", agg); }
+  /* B. sezioni che si chiudono con un riassunto */
+  window.chiudiSez = function (h, chiusa) {
+    h.classList.toggle("chiusa", chiusa); let e = h.nextElementSibling;
+    while (e && !e.classList.contains("sec")) { e.classList.toggle("sezchiusa", chiusa); e = e.nextElementSibling; }
+    if (chiusa) riassSez(h);
+  };
+  window.riassSez = function (h) {
+    const c = readForm().campi, parti = []; let e = h.nextElementSibling;
+    while (e && !e.classList.contains("sec")) { const f = e.id && FIELDS.find((x) => "row_" + x.k === e.id); if (f && !e.classList.contains("nascosto") && !e.hidden) { const v = String(disp({ campi: c }, f) || "").split("\n")[0]; if (v) parti.push(v); } e = e.nextElementSibling; }
+    h.querySelector(".sriass").textContent = parti.length ? parti.join(" · ") : "nessun dato";
+  };
+  document.getElementById("rows").addEventListener("click", (e) => { const h = e.target.closest(".sec"); if (h) chiudiSez(h, !h.classList.contains("chiusa")); });
+  /* 5. frasi rapide nella descrizione */
+  { const ta = $("#f_evento"), box = document.createElement("div"); box.className = "frasi";
+    const FR = [["Manovra assistita", () => "Alle ore __:__ la vettura veniva sbloccata con manovra assistita e rimessa in servizio."],
+      ["Ripristino linea", () => { const c = readForm().campi, d = (c.dev_list || []).find((x) => x.alle); return "Alle ore " + ((d && d.alle) || c.fine_evento || "__:__") + " la linea veniva ripristinata sul normale itinerario."; }],
+      ["Smontata in ritardo", () => "L’O.E. effettuava la smontata in ritardo e percepiva compenso a straordinario."],
+      ["Si allontanava", () => "Il viaggiatore si allontanava autonomamente."]];
+    for (const [l, fn] of FR) { const b = document.createElement("button"); b.type = "button"; b.className = "fr"; b.textContent = "+ " + l;
+      b.addEventListener("click", () => { const t = fn(), v = ta.value.trim(); ta.value = (v ? v.replace(/[.\s]*$/, ".") + " " : "") + t; const i = ta.value.lastIndexOf("__:__"); ta.focus(); if (i >= 0 && t.includes("__:__")) ta.setSelectionRange(i, i + 5); onEdit(); });
+      box.appendChild(b); }
+    const tools = ta.parentElement.querySelector(".evtools"); if (tools) tools.after(box); }
+  /* targhe già inserite, proposte nel carro attrezzi */
+  { const dl = document.createElement("datalist"); dl.id = "dl_targhe"; document.body.appendChild(dl);
+    document.addEventListener("input", (e) => { if (e.target && e.target.closest && e.target.closest("#f_auto_privata")) { dl.innerHTML = ""; for (const v of veicoliDi(readForm().campi)) if (v.targa) dl.appendChild(new Option(v.targa, v.targa)); } }); }
+  document.addEventListener("change", (e) => { if (e.target && e.target.id === "f_tipo_evento") { mostraTutti = false; for (const k of INT_TIPO[e.target.value] || []) showInt(k, true); aggVisibili(); } });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
