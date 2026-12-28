@@ -15,7 +15,13 @@ def rep(pat, new):
 rep(r'const GOOGLE_CLIENT_ID = "[^"]*";', 'const GOOGLE_CLIENT_ID = ((window.RDE_CONFIG || {}).googleClientId || "").trim() || "__DA_CONFIGURARE__";')
 rep(r'const FB_CONFIG = \{[^}]*\};', 'const FB_CONFIG = (window.RDE_CONFIG || {}).firebase || { apiKey: "__DA_CONFIGURARE__" };')
 rep(r'(function loadFirebase\(\) \{\n)', r'\1    if (!FB_CONFIG.apiKey || String(FB_CONFIG.apiKey).startsWith("__")) { toast("La sincronizzazione tra telefoni non è ancora configurata (file config.js)."); return Promise.reject(new Error("firebase non configurato")); }\n')
-rep(r'(<head>)', r'\1\n<script src="config.js"></script>')
+CFG_LOADER = ('<script>/* config.js sempre aggiornato: lo riscarica a ogni apertura (senza la cache di 10 minuti di GitHub); senza rete usa l’ultima copia */'
+  '(function(){var t=null;try{var x=new XMLHttpRequest();x.open("GET","config.js?v="+Date.now(),false);x.send();if(x.status===200&&/RDE_CONFIG/.test(x.responseText))t=x.responseText;}catch(e){}'
+  'if(t){try{localStorage.setItem("rde_config_js",t);}catch(e){}}else{try{t=localStorage.getItem("rde_config_js");}catch(e){}}'
+  'if(t){try{(0,eval)(t);}catch(e){}}'
+  'if(!window.RDE_CONFIG)document.write(\'<script src="config.js"><\\/script>\');})();</script>')
+assert s.count("<head>") == 1
+s = s.replace("<head>", "<head>\n" + CFG_LOADER, 1)
 rep(r'\} catch \(e\) \{ console\.error\(e\); toast\("Accesso non riuscito: riprova\."\); \}', '} catch (e) { console.error(e); if (!/non configurato/.test(String(e && e.message))) toast("Accesso non riuscito: riprova."); }')
 # no personal Cloudflare address for the map picker? the InVettura links stay (public site)
 assert "AIzaSy" not in s and "1069537973944" not in s and "b3d9e" not in s

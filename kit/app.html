@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<script src="config.js"></script>
+<script>/* config.js sempre aggiornato: lo riscarica a ogni apertura (senza la cache di 10 minuti di GitHub); senza rete usa l’ultima copia */(function(){var t=null;try{var x=new XMLHttpRequest();x.open("GET","config.js?v="+Date.now(),false);x.send();if(x.status===200&&/RDE_CONFIG/.test(x.responseText))t=x.responseText;}catch(e){}if(t){try{localStorage.setItem("rde_config_js",t);}catch(e){}}else{try{t=localStorage.getItem("rde_config_js");}catch(e){}}if(t){try{(0,eval)(t);}catch(e){}}if(!window.RDE_CONFIG)document.write('<script src="config.js"><\/script>');})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#910021" media="(prefers-color-scheme: light)">
@@ -566,7 +566,7 @@ body.spopen { overflow: hidden; }
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v55</span></small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v56</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
