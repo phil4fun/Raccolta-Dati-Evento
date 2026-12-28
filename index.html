@@ -538,6 +538,11 @@ body.spopen { overflow: hidden; }
 #f_auto_privata:not(.incid) .vinc{display:none!important}
 #rows .nascosto{display:none!important}
 #rows .sezchiusa{display:none!important}
+.deltop{font:600 13px var(--body);color:#b3261e;background:none;border:1px solid color-mix(in srgb,#b3261e 45%,transparent);border-radius:999px;padding:5px 12px;cursor:pointer;margin-left:8px;align-self:center}
+.deltop[hidden]{display:none}
+#list .item{position:relative;padding-right:46px}
+#list .item .itdel{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:15px;cursor:pointer;display:grid;place-items:center;opacity:.75}
+#list .item .itdel:hover,#list .item .itdel:focus-visible{opacity:1;border-color:#b3261e}
 .sec{cursor:pointer;user-select:none}
 .sec .sico{font-style:normal;font-size:15px;letter-spacing:0}
 .sec .snome::after{content:" ▾";font-size:11px;opacity:.6}
@@ -565,7 +570,7 @@ body.spopen { overflow: hidden; }
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v56</span></small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v57</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
@@ -1286,6 +1291,7 @@ function meta(r) {
   return bits.join(" · ") + (r.campi.progressivo ? " · " + r.campi.progressivo.replace(/^RDE-\d{4}-0*/, "n.") : "") + (window.driveMark ? window.driveMark(r) : "");
 }
 function renderList() {
+  { const d = document.getElementById("bDelTop"); if (d) d.hidden = !current; }
   const q = $("#q").value.trim().toLowerCase();
   const list = $("#list"); list.innerHTML = "";
   const rows = records.filter((r) => (!q || (r.data + " " + itDate(r.data) + " " + (r.campi.progressivo || "") + " " + FIELDS.map((f) => disp(r, f)).join(" ")).toLowerCase().includes(q)) && (!window.listFilter || window.listFilter(r)));
@@ -1301,6 +1307,8 @@ function renderList() {
     li.innerHTML = '<span class="t"></span><span class="m"></span>';
     li.querySelector(".t").textContent = icoTipo(r.campi.tipo_evento) + title(r); li.querySelector(".m").textContent = meta(r);
     if (typeof isOpen === "function" && isOpen(r)) { const b = document.createElement("span"); b.className = "badge"; b.textContent = "in corso"; li.querySelector(".t").appendChild(b); }
+    const tr = document.createElement("button"); tr.type = "button"; tr.className = "itdel"; tr.title = "Elimina questa scheda"; tr.setAttribute("aria-label", "Elimina la scheda " + title(r)); tr.textContent = "🗑";
+    tr.addEventListener("click", (e) => { e.stopPropagation(); eliminaScheda(r.id); }); tr.addEventListener("keydown", (e) => e.stopPropagation()); li.appendChild(tr);
     const open = async () => { if (dirty) await save(false); current = r.id; dirty = false; fillForm(r); status("Scheda aperta dall’archivio", "ok"); if (matchMedia("(max-width: 900px)").matches) $("#sheet").scrollIntoView({ block: "start" }); };
     li.addEventListener("click", open);
     li.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
@@ -1308,6 +1316,18 @@ function renderList() {
   }
 }
 
+/* elimina una scheda (anche senza aprirla), con conferma */
+async function eliminaScheda(id) {
+  const r = records.find((x) => x.id === id); if (!r) { if (id === current || !id) { fillForm(null); dirty = false; } return; }
+  const cosa = [icoTipo(r.campi.tipo_evento) + (r.campi.tipo_evento || "Evento senza tipo"), itDate(r.data), r.campi.ora_evento && "ore " + r.campi.ora_evento, r.campi.progressivo].filter(Boolean).join(" · ");
+  const ok = await ask("Eliminare questa scheda?", cosa + "\n\nLa scheda sparisce dall’archivio (e dall’altro telefono, se sincronizzato). Non si può annullare. I file già inviati a Drive restano su Drive.", [["Annulla", false], ["Sì, elimina", true, true]]);
+  if (!ok) return;
+  try {
+    if (window.delFotoRecord) await window.delFotoRecord(r); togliDalTurno(r, id); await db.doc("eventi/" + id).delete();
+    if (id === current) { current = null; dirty = false; fillForm(null); window.scrollTo({ top: 0 }); }
+    toast("Scheda eliminata.");
+  } catch { toast("Non sono riuscito a eliminare la scheda."); }
+}
 async function del() {
   $("#confirmDel").classList.remove("on"); $("#bDel").hidden = false;
   if (!current) { fillForm(null); dirty = false; return; }
@@ -2201,6 +2221,8 @@ function enhance2() {
   g.addEventListener("click", openSettings); $("#bTheme").before(g);
   // progressivo nella testata della scheda
   const pg = document.createElement("span"); pg.className = "prog-code"; pg.id = "progCode"; $("#f_data").closest("label").after(pg);
+  const dt = document.createElement("button"); dt.type = "button"; dt.className = "deltop"; dt.id = "bDelTop"; dt.textContent = "🗑 Elimina"; dt.title = "Elimina questa scheda"; dt.hidden = true;
+  dt.addEventListener("click", () => eliminaScheda(current)); pg.after(dt);
   // pulsante R.A.G.
   const rb = document.createElement("button"); rb.type = "button"; rb.className = "btn rag-btn"; rb.id = "bRAG"; rb.textContent = "Crea R.A.G.";
   rb.addEventListener("click", openRAG); $("#exportActions").prepend(rb);
@@ -3077,7 +3099,7 @@ $("#mSave").addEventListener("click", () => save(true));
 $("#mNew").addEventListener("click", async () => { await newSheet(); window.scrollTo({ top: 0 }); });
 $("#mArch").addEventListener("click", () => $("aside.archive").scrollIntoView({ block: "start" }));
 $("#q").addEventListener("input", renderList);
-$("#bDel").addEventListener("click", () => { $("#confirmDel").classList.add("on"); $("#bDel").hidden = true; });
+$("#bDel").addEventListener("click", () => { if (current) eliminaScheda(current); else { fillForm(null); dirty = false; } });
 $("#bDelNo").addEventListener("click", () => { $("#confirmDel").classList.remove("on"); $("#bDel").hidden = false; });
 $("#bDelYes").addEventListener("click", del);
 document.querySelectorAll("[data-exp]").forEach((b) => b.addEventListener("click", () => runExport(b.dataset.exp)));
