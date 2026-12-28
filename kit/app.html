@@ -3,7 +3,7 @@
 <head>
 <script>/* config.js sempre aggiornato: lo riscarica a ogni apertura (senza la cache di 10 minuti di GitHub); senza rete usa l’ultima copia */(function(){var t=null;try{var x=new XMLHttpRequest();x.open("GET","config.js?v="+Date.now(),false);x.send();if(x.status===200&&/RDE_CONFIG/.test(x.responseText))t=x.responseText;}catch(e){}if(t){try{localStorage.setItem("rde_config_js",t);}catch(e){}}else{try{t=localStorage.getItem("rde_config_js");}catch(e){}}if(t){try{(0,eval)(t);}catch(e){}}if(!window.RDE_CONFIG)document.write('<script src="config.js"><\/script>');})();</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#910021" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#5e0016" media="(prefers-color-scheme: dark)">
 <meta name="format-detection" content="telephone=no">
@@ -537,6 +537,7 @@ body.spopen { overflow: hidden; }
 .carro.pcard .cell:has(> span){display:grid;gap:4px}
 #f_sostituzione .carro.pcard .now{justify-self:start;width:auto!important;padding:6px 14px}
 #f_auto_privata:not(.incid) .vinc{display:none!important}
+html,body{touch-action:manipulation}
 #rows .nascosto{display:none!important}
 #rows .sezchiusa{display:none!important}
 .deltop{font:600 13px var(--body);color:#b3261e;background:none;border:1px solid color-mix(in srgb,#b3261e 45%,transparent);border-radius:999px;padding:5px 12px;cursor:pointer;margin-left:8px;align-self:center}
@@ -571,7 +572,7 @@ body.spopen { overflow: hidden; }
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v57</span></small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v58</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
@@ -3640,6 +3641,8 @@ const browserDownloads = {
   { const dl = document.createElement("datalist"); dl.id = "dl_targhe"; document.body.appendChild(dl);
     document.addEventListener("input", (e) => { if (e.target && e.target.closest && e.target.closest("#f_auto_privata")) { dl.innerHTML = ""; for (const v of veicoliDi(readForm().campi)) if (v.targa) dl.appendChild(new Option(v.targa, v.targa)); } }); }
   document.addEventListener("change", (e) => { if (e.target && e.target.id === "f_tipo_evento") { mostraTutti = false; for (const k of INT_TIPO[e.target.value] || []) showInt(k, true); aggVisibili(); } });
+  /* niente zoom con due dita (iPhone ignora user-scalable) */
+  for (const ev of ["gesturestart", "gesturechange"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
