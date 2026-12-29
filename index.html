@@ -537,6 +537,12 @@ body.spopen { overflow: hidden; }
 #f_sostituzione .carro.pcard .now{justify-self:start;width:auto!important;padding:6px 14px}
 #f_auto_privata:not(.incid) .vinc{display:none!important}
 html,body{touch-action:manipulation}
+/* data dell'evento centrata nel suo riquadro; colonne dei campi allineate */
+#f_data{text-align:center;text-align-last:center;flex:1 1 auto;-webkit-appearance:none;appearance:none;display:flex;align-items:center;justify-content:center;line-height:1.2;padding-top:3px!important;padding-bottom:3px!important;min-height:46px}
+#f_data::-webkit-date-and-time-value{text-align:center;margin:0;line-height:1.2}
+#f_data::-webkit-datetime-edit{justify-content:center}
+#f_deposito{padding-left:12px!important}
+#f_oe{padding-left:11px!important}
 #rows .nascosto{display:none!important}
 /* schede in alto tutte su una riga, con icona */
 .tab .ti{margin-right:5px;padding:0!important}
@@ -585,7 +591,7 @@ html,body{touch-action:manipulation}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v60</span></small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v61</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
