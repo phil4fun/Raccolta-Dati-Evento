@@ -538,6 +538,20 @@ body.spopen { overflow: hidden; }
 #f_auto_privata:not(.incid) .vinc{display:none!important}
 html,body{touch-action:manipulation}
 #rows .nascosto{display:none!important}
+/* schede in alto tutte su una riga, con icona */
+.tab .ti{margin-right:5px;padding:0!important}
+.tab .tl{padding:0!important}
+@media (max-width:700px){
+  .tabs{display:flex;gap:4px;overflow:visible;margin:-6px 0 -6px}
+  .tab{flex:1 1 auto;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 3px;min-height:54px;font-size:11px;line-height:1.1;border-radius:14px;min-width:0}
+  .tab .ti{margin:0;font-size:18px;line-height:1}
+  .tab .tl,.tab .ti{padding:0!important;margin:0!important;border:0!important;background:none!important}
+  .tab .tl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tab .nb{position:absolute;top:4px;right:5px;width:9px;height:9px;padding:0;margin:0;font-size:0;border:1.5px solid #fff}
+}
+@media (max-width:360px){.tab{font-size:10px}}
+/* barra in basso: sempre attaccata al fondo dello schermo, nascosta mentre si scrive */
+.mbar.kb{display:none!important}
 #rows .sezchiusa{display:none!important}
 .deltop{font:600 13px var(--body);color:#b3261e;background:none;border:1px solid color-mix(in srgb,#b3261e 45%,transparent);border-radius:999px;padding:5px 12px;cursor:pointer;margin-left:8px;align-self:center}
 .deltop[hidden]{display:none}
@@ -571,7 +585,7 @@ html,body{touch-action:manipulation}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v59</span></small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v60</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
@@ -2288,6 +2302,7 @@ function modulo(title, fields, okLabel) {   // piccola finestra con campi, resti
 
 /* ---------- navigazione ---------- */
 const TABS = [["scheda", "Scheda"], ["dev", "Deviazioni"], ["fon", "Fonogrammi"], ["turno", "Turno"], ["rub", "Rubrica"], ["inv", "InVettura"]];
+const TAB_ICO = { scheda: "📝", dev: "↪️", fon: "📞", turno: "🕑", rub: "📒", inv: "🚌" };
 let tabOra = "scheda";
 function vai(t) {
   tabOra = t;
@@ -2354,7 +2369,7 @@ function prendiDallaMappa() {
 }
 function buildTools() {
   const nav = document.createElement("nav"); nav.className = "tabs"; nav.setAttribute("role", "tablist"); nav.setAttribute("aria-label", "Sezioni");
-  nav.innerHTML = TABS.map(([k, l]) => '<button type="button" class="tab" role="tab" data-t="' + k + '">' + l + (k === "turno" ? ' <span class="nb" id="turnoBadge" hidden>in corso</span>' : "") + "</button>").join("");
+  nav.style.setProperty("--nt", TABS.length); nav.innerHTML = TABS.map(([k, l]) => '<button type="button" class="tab" role="tab" data-t="' + k + '"><span class="ti" aria-hidden="true">' + (TAB_ICO[k] || "") + '</span><span class="tl">' + l + "</span>" + (k === "turno" ? ' <span class="nb" id="turnoBadge" hidden>in corso</span>' : "") + "</button>").join("");
   $("header.top").after(nav);
   nav.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => vai(b.dataset.t)));
   const box = document.createElement("div"); box.className = "tools"; box.hidden = true;
@@ -3639,6 +3654,12 @@ const browserDownloads = {
   { const dl = document.createElement("datalist"); dl.id = "dl_targhe"; document.body.appendChild(dl);
     document.addEventListener("input", (e) => { if (e.target && e.target.closest && e.target.closest("#f_auto_privata")) { dl.innerHTML = ""; for (const v of veicoliDi(readForm().campi)) if (v.targa) dl.appendChild(new Option(v.targa, v.targa)); } }); }
   document.addEventListener("change", (e) => { if (e.target && e.target.id === "f_tipo_evento") { mostraTutti = false; for (const k of INT_TIPO[e.target.value] || []) showInt(k, true); aggVisibili(); } });
+  /* barra Archivio/Nuova/Salva: su iPhone, dopo la tastiera, poteva restare a metà schermo */
+  { const vv = window.visualViewport, bar = document.querySelector(".mbar");
+    const fissa = () => { if (!bar || !vv) return; const tast = vv.height < window.innerHeight * 0.78; bar.classList.toggle("kb", tast && !!document.activeElement && document.activeElement.matches("input,textarea,select,[contenteditable]"));
+      const d = Math.round(vv.offsetTop + vv.height - window.innerHeight); bar.style.transform = !tast && Math.abs(d) > 1 ? "translateY(" + d + "px)" : ""; };
+    if (vv) { vv.addEventListener("resize", fissa); vv.addEventListener("scroll", fissa); }
+    document.addEventListener("focusin", () => setTimeout(fissa, 50)); document.addEventListener("focusout", () => setTimeout(() => { fissa(); setTimeout(fissa, 350); }, 50)); }
   /* niente zoom con due dita (iPhone ignora user-scalable) */
   for (const ev of ["gesturestart", "gesturechange"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
