@@ -581,6 +581,15 @@ html,body{touch-action:manipulation}
 .frasi .fr{font:600 12.5px var(--body);color:var(--accent);background:var(--accent-soft,#f8e8ea);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:999px;padding:5px 11px;cursor:pointer}
 .mostrabar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:4px 14px 12px;font-size:13px;color:var(--muted)}
 .mostrabar[hidden]{display:none}
+.mostrabar .lnk[hidden]{display:none}
+#rows .row.hasrmx{position:relative}
+#rows .row .rmx{position:absolute;top:6px;right:8px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:13px;line-height:1;cursor:pointer;display:grid;place-items:center;opacity:.7;z-index:2}
+#rows .row .rmx:hover,#rows .row .rmx:focus-visible{opacity:1;color:#b3261e;border-color:#b3261e}
+#rows .row .rmx[hidden]{display:none}
+#rows:not(.pers) .row .rmx{display:none!important}
+.mostrabar .lnk.pers.on{background:var(--accent);color:#fff}
+.mostrabar span:empty{display:none}
+@media (min-width:601px){#rows .row.hasrmx > label{position:relative;padding-left:40px}#rows .row .rmx{right:auto;left:6px;top:8px}}
 .mostrabar .lnk{font-weight:700;color:var(--accent);background:none;border:1px solid var(--accent);border-radius:999px;padding:4px 12px;cursor:pointer}
 .dvpv{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr 2fr;gap:6px;padding:8px 12px 10px;align-items:center}
 .dvpv .dvpvt{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--label)}
@@ -591,7 +600,7 @@ html,body{touch-action:manipulation}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v61</span></small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v62</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
@@ -668,6 +677,7 @@ const INT_TIPO = { "Ingombro stradale": ["polizia_rc", "carro_attrezzi"], "Ingom
 const TIPO_ICO = { "Atto vandalico": "🔨", "Attivazione estintore": "🧯", "Collisione": "💥", "Congestione stradale": "🚦", "Danni al materiale aziendale": "🛠️", "Disservizio temporaneo per guasto": "⚙️", "Distacco tensione rete aerea": "⚡", "Imbrattamento vettura": "🎨", "Incidente coinvolti": "💥", "Incidente terzi": "💥", "Ingombro stradale": "🚗", "Ingombro stradale - causa incidente terzi": "🚗", "Intervento Forze dell’Ordine in vettura aziendale": "👮", "Malore conducente": "🚑", "Malore passeggero": "🚑", "Manifestazione": "📣", "Reclamo automobilista": "🗣️", "Ripristino fermata": "🚏", "Ripristino fermata (digitalizzazione)": "🚏", "Rilancio tensione rete aerea": "⚡", "Spostamento temporaneo fermata": "🚏", "Spostamento temporaneo fermata (digitalizzazione)": "🚏", "Spostamento temporaneo percorso": "🚧", "Urto": "💥", "Viaggiatore contuso": "🤕", "Viaggiatore molesto": "⚠️" };
 const icoTipo = (t) => TIPO_ICO[t] ? TIPO_ICO[t] + " " : "";
 const SEZ_ICO = { tipo_evento: "🚌", auto_privata: "🚗", danni_atac: "🛠️", ambulanza: "🚓", linee_interessate: "🔀", evento: "✍️" };
+const isFermataT = (t) => /^(Spostamento temporaneo|Ripristino) fermata/.test(String(t || ""));
 const perOk = (f, t) => typeof f.per === "function" ? f.per(t) : f.per.includes(t);
 const DANNI_TIPI = [...INC_TIPI, "Atto vandalico", "Danni al materiale aziendale"];
 const minIniz = (t) => String(t || "").charAt(0).toLowerCase() + String(t || "").slice(1);
@@ -704,6 +714,7 @@ function fraseVeicoli(c, sosta) {
   return head + G.map((g) => elencoE(g.t) + (g.p ? ", " + posFrase(g.p, sosta) : "")).join(", e ");
 }
 let mostraTutti = false;
+let tolti = new Set();   // campi tolti con ✕ in questa scheda
 const tipoOra = () => { const t = document.getElementById("f_tipo_evento"); return !t || t.value === "__altro" ? "" : t.value; };
 function aggVeicInc() {
   const b = document.getElementById("f_auto_privata"); if (!b) return;
@@ -715,26 +726,36 @@ function aggVisibili() {
   if (!document.getElementById("row_tipo_evento")) return;
   const t = tipoOra(), c = readForm().campi; let nasc = 0;
   for (const f of FIELDS) {
-    if (!f.per) continue;
-    const r = document.getElementById("row_" + f.k), vis = mostraTutti || perOk(f, t) || !!disp({ campi: c }, f);
+    if (!f.per && !document.querySelector("#row_" + f.k + " .rmx")) continue;
+    if (!f.per && f.k !== "tipo_evento") { const r0 = document.getElementById("row_" + f.k), pieno0 = !!disp({ campi: c }, f), b0 = r0.querySelector(".rmx"); if (b0) b0.hidden = pieno0; const v0 = pieno0 || !tolti.has(f.k); r0.classList.toggle("nascosto", !v0); if (!v0) nasc++; continue; }
+    const r = document.getElementById("row_" + f.k), pieno = f.k === "luogo_evento" ? !!String(($("#f_luogo_evento") || {}).value || "").trim() : !!disp({ campi: c }, f), vis = pieno || (!tolti.has(f.k) && (mostraTutti || perOk(f, t)));
+    const bx = r.querySelector(".rmx"); if (bx) bx.hidden = pieno;
     r.classList.toggle("nascosto", !vis); if (!vis) nasc++;
   }
   aggVeicInc();
+  { const rip = /^Ripristino fermata/.test(t) && !mostraTutti, ch = document.getElementById("chips");
+    const usati = INTERVENTI.filter((k) => { const f = FIELDS.find((x) => x.k === k); return f && !!disp({ campi: c }, f); });
+    if (ch) ch.classList.toggle("nascosto", rip && !usati.length);
+    for (const k of INTERVENTI) { const r = document.getElementById("row_" + k); if (r && !r.classList.contains("hasrmx")) r.classList.toggle("nascosto", rip && !usati.includes(k)); } }
   let n = 0;
   document.querySelectorAll("#rows .sec").forEach((h) => {
     let e = h.nextElementSibling, vis = false;
-    while (e && !e.classList.contains("sec")) { if (e.classList.contains("row") && !e.classList.contains("nascosto") && !e.hidden && !e.classList.contains("intoff")) vis = true; if (e.id === "chips") vis = true; e = e.nextElementSibling; }
+    while (e && !e.classList.contains("sec")) { if (e.classList.contains("row") && !e.classList.contains("nascosto") && !e.hidden && !e.classList.contains("intoff")) vis = true; if (e.id === "chips" && !e.classList.contains("nascosto")) vis = true; e = e.nextElementSibling; }
     h.classList.toggle("nascosto", !vis); if (vis) h.querySelector("b").textContent = ++n;
   });
   let bar = document.getElementById("mostraBar");
   if (!bar) {
     bar = document.createElement("div"); bar.id = "mostraBar"; bar.className = "mostrabar";
-    bar.innerHTML = '<span></span><button type="button" class="lnk"></button>';
+    bar.innerHTML = '<span></span><button type="button" class="lnk"></button><button type="button" class="lnk pers">✎ Personalizza scheda</button><button type="button" class="lnk rimetti"></button>';
+    bar.querySelector(".pers").addEventListener("click", () => { const r = document.getElementById("rows"), on = !r.classList.contains("pers"); r.classList.toggle("pers", on); bar.querySelector(".pers").textContent = on ? "✓ Fine personalizzazione" : "✎ Personalizza scheda"; bar.querySelector(".pers").classList.toggle("on", on); if (on) toast("Tocca ✕ sui campi che in questa scheda non ti servono."); });
     bar.querySelector("button").addEventListener("click", () => { mostraTutti = !mostraTutti; aggVisibili(); });
+    bar.querySelector(".rimetti").addEventListener("click", () => { tolti.clear(); aggVisibili(); onEdit(); });
     document.getElementById("row_tipo_evento").appendChild(bar);
   }
-  bar.hidden = !nasc && !mostraTutti;
-  bar.querySelector("span").textContent = mostraTutti ? "Stai vedendo tutti i campi." : t ? "Scheda ridotta: solo i campi utili per questo evento." : "Scegli il tipo di evento: compariranno i campi specifici.";
+  bar.hidden = false;
+  { const lb = bar.querySelector(".lnk"); lb.hidden = !nasc && !mostraTutti; }
+  { const rb = bar.querySelector(".rimetti"); rb.hidden = !tolti.size; rb.textContent = "↺ Rimetti i campi tolti (" + tolti.size + ")"; }
+  bar.querySelector("span").textContent = mostraTutti ? "Stai vedendo tutti i campi." : t ? (nasc ? "Scheda ridotta: solo i campi utili per questo evento." : "") : "Scegli il tipo di evento: compariranno i campi specifici.";
   bar.querySelector("button").textContent = mostraTutti ? "Mostra solo i campi utili" : "Mostra tutti i campi";
   if (typeof updateProgress === "function") updateProgress();
 }
@@ -742,7 +763,7 @@ const FIELDS = [
   /* 1. l'evento e il mezzo Atac */
   { k: "tipo_evento", l: "Tipo Evento", t: "choice", options: ["Atto vandalico", "Attivazione estintore", "Collisione", "Congestione stradale", "Danni al materiale aziendale", "Disservizio temporaneo per guasto", "Distacco tensione rete aerea", "Imbrattamento vettura", "Incidente coinvolti", "Incidente terzi", "Ingombro stradale", "Ingombro stradale - causa incidente terzi", "Intervento Forze dell’Ordine in vettura aziendale", "Malore conducente", "Malore passeggero", "Manifestazione", "Reclamo automobilista", "Ripristino fermata", "Ripristino fermata (digitalizzazione)", "Rilancio tensione rete aerea", "Spostamento temporaneo fermata", "Spostamento temporaneo fermata (digitalizzazione)", "Spostamento temporaneo percorso", "Urto", "Viaggiatore contuso", "Viaggiatore molesto"], altro: true },
   { k: "ora_evento", l: "Ora Evento (inizio / fine)", t: "time" },
-  { k: "luogo_evento", l: "Luogo Evento", ph: "Via / piazza, civico o incrocio, direzione", gps: true },
+  { k: "luogo_evento", per: (t) => !isFermataT(t), l: "Luogo Evento", ph: "Via / piazza, civico o incrocio, direzione", gps: true },
   { k: "altezza_fermata", l: "Altezza fermata", ph: "Nome o codice della fermata", per: (t) => /^(Spostamento temporaneo|Ripristino) fermata/.test(t) },
   { k: "fermata", l: "Fonogramma fermata", t: "fermata", soloSe: true },
   { k: "linea_orario", per: NO_LAVORI, l: "Linea / Orario / Vettura", tpl: "Linea/Orario/Deposito", t: "pair", a: { k: "linea", l: "Linea", options: "LINEE", upper: true }, b: { k: "orario", l: "Orario" }, legacy: "linea_orario_deposito" },
@@ -785,7 +806,7 @@ const FIELDS = [
     fmt: (c) => [c.nome || "ditta n.d.", c.sede && "sede legale " + c.sede, c.cf && "C.F./P.IVA " + c.cf, c.perconto && "per conto di " + c.perconto, (c.determina || c.gruppo) && ["Determina dirigenziale", c.determina, c.gruppo && "emessa dal " + c.gruppo.replace(/^(dal|del|il)\s+/i, "").replace(/^(\d+°)\s+(?!Gruppo)/, "$1 Gruppo ")].filter(Boolean).join(" ")].filter(Boolean).join(" – ") },
   /* 5. effetti sul servizio */
   { k: "linee_interessate", l: "Linee interessate" },
-  { k: "deviazioni", l: "Deviazioni", t: "yesno" },
+  { k: "deviazioni", l: "Deviazioni", t: "yesno", per: (t) => !isFermataT(t) },
   { k: "corse_perse", l: "Corse perse", t: "corse", per: NO_LAVORI },
   { k: "sostituzione", l: "Vettura in sostituzione", per: SOST_PER, t: "multi", store: "sostituzioni", add: "+ Aggiungi vettura in sostituzione", item: "sostituzione", vuoto: true, soloSe: true, card: true,
     cols: [{ k: "rientra", pre: "rientra", ph: "vettura" }, { k: "nuova", pre: "sostituita da", ph: "vettura" }, { k: "ora", pre: "in linea alle", type: "time" }],
@@ -876,6 +897,8 @@ function buildRows() {
     const row = document.createElement("div"); row.className = "row"; row.id = "row_" + f.k;
     const id = "f_" + f.k;
     const lab = document.createElement("label"); lab.htmlFor = id; lab.textContent = f.l + ":";
+    if (f.k !== "tipo_evento" && !INTERVENTI.includes(f.k)) { const x = document.createElement("button"); x.type = "button"; x.className = "rmx"; x.textContent = "✕"; x.title = "Togli questo campo da questa scheda"; x.setAttribute("aria-label", "Togli il campo " + f.l);
+      x.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); tolti.add(f.k); aggVisibili(); onEdit(); toast("Campo «" + f.l + "» tolto da questa scheda. Lo rimetti con «↺ Rimetti»."); }); lab.appendChild(x); row.classList.add("hasrmx"); }
     let el;
     if (f.t === "choice") {
       el = document.createElement("div"); el.className = "cell";
@@ -1190,6 +1213,8 @@ function readForm() {
     else if (f.t === "fermata") { for (const [k] of FM_CAMPI) { const i = $("#f_" + k); if (i) v[k] = i.type === "checkbox" ? i.checked : i.value.trim(); } }
     else v[f.k] = el.value.trim();
   }
+  v._tolti = [...tolti];
+  if (isFermataT(v.tipo_evento) && !String(v.luogo_evento || "").trim() && String(v.fm_via || "").trim()) v.luogo_evento = String(v.fm_via).trim();
   return { data: $("#f_data").value || todayISO(), campi: v };
 }
 function fillForm(rec) {
@@ -1234,7 +1259,7 @@ function fillForm(rec) {
     else if (f.t === "fermata") { costruisciFermata(); for (const [k] of FM_CAMPI) { const i = $("#f_" + k); if (!i) continue; if (i.type === "checkbox") i.checked = k in c ? !!c[k] : true; else i.value = c[k] || (i.tagName === "SELECT" ? i.options[0].value : ""); } setTimeout(aggFermata, 0); }
     else el.value = val;
   }
-  mostraTutti = false; aggVisibili();
+  mostraTutti = false; tolti = new Set((rec && rec.campi && rec.campi._tolti) || []); { const r = document.getElementById("rows"), pb = document.querySelector("#mostraBar .pers"); if (r) r.classList.remove("pers"); if (pb) { pb.textContent = "✎ Personalizza scheda"; pb.classList.remove("on"); } } aggVisibili();
   setTimeout(() => { const dl = document.getElementById("dl_targhe"); if (dl) { dl.innerHTML = ""; for (const v of veicoliDi((rec && rec.campi) || {})) if (v.targa) dl.appendChild(new Option(v.targa, v.targa)); }
     document.querySelectorAll("#rows .sec").forEach((h) => { const p = h.querySelector(".prog"), piena = !!(rec && current) && p && !p.hidden && p.classList.contains("full") && h.dataset.k !== "evento"; if (window.chiudiSez) chiudiSez(h, piena); }); }, 0);
   renderList();
@@ -1388,7 +1413,7 @@ async function makePDF(rec) {
   doc.setFont("helvetica", "bolditalic"); doc.setFontSize(20); doc.setTextColor(...RED);
   doc.text("Raccolta Dati Evento", 297.6, 62, { align: "center" });
   if (rec.campi.progressivo) { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(110, 100, 100); doc.text(rec.campi.progressivo + " · " + itDate(rec.data), 533, 62, { align: "right" }); }
-  const PF = FIELDS.filter((f) => (!f.soloSe || disp(rec, f)) && (!f.per || perOk(f, rec.campi.tipo_evento || "") || disp(rec, f)));
+  const PF = FIELDS.filter((f) => (!f.soloSe || disp(rec, f)) && (!f.per || perOk(f, rec.campi.tipo_evento || "") || disp(rec, f)) && (!(rec.campi._tolti || []).includes(f.k) || disp(rec, f)));
   const body = PF.map((f) => [f.l + ":", disp(rec, f)]);
   /* PDF modificabile: ogni valore è un campo compilabile, già riempito */
   const fields = [];
@@ -1810,7 +1835,7 @@ function ask(title, msg, buttons, text) {
   });
 }
 /* controllo dei dati chiave prima di esportare o inviare */
-function missing(rec) { const lav = LAVORI_TIPI.includes(rec.campi.tipo_evento); return KEY.filter(([k]) => !(lav && (k === "vettura" || k === "linea")) && !String(rec.campi[k] || "").trim()).map(([, l]) => l); }
+function missing(rec) { const lav = LAVORI_TIPI.includes(rec.campi.tipo_evento), fm = isFermataT(rec.campi.tipo_evento); return KEY.filter(([k]) => !(lav && (k === "vettura" || k === "linea")) && !String(rec.campi[k] || "").trim()).map(([k, l]) => fm && k === "luogo_evento" ? "Sita in (via / piazza) della fermata" : l); }
 /* cose che non tornano: orari mancanti o diversi tra campi e testo */
 function incoerenze(rec) {
   const c = rec.campi, W = [], txt = String(c.evento || ""), hh = (x) => String(x || "").replace(".", ":").padStart(5, "0");
@@ -2138,7 +2163,7 @@ function openSettings() {
   const bg = document.createElement("div"); bg.className = "modal"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true");
   bg.innerHTML = `<div class="mbox ragbox"><h3>Impostazioni del compilatore</h3>
     <p class="hint">Servono per l’intestazione del R.A.G. e per la firma in fondo ai PDF. Restano sul telefono (e sul tuo account, se attivi la sincronizzazione ☁).</p>
-    <div class="ragf"><label for="pf_nome">Io sottoscritto</label><input id="pf_nome" type="text" placeholder="Cognome Nome"></div>
+    <div class="ragf"><label for="pf_nome">Io sottoscritto</label><input id="pf_nome" type="text" placeholder="Cognome Nome (es. Rossi Mario)"></div>
     <div class="ragf"><label for="pf_matr">Matricola</label><input id="pf_matr" type="text" inputmode="numeric"></div>
     <div class="ragf"><label for="pf_qual">Qualifica</label><input id="pf_qual" type="text"></div>
     <div class="ragf"><label for="pf_natoa">Nato a</label><input id="pf_natoa" type="text"></div>
@@ -2559,7 +2584,7 @@ const FM_CAMPI = [["fm_nome", "Nome della fermata (es. Fiume)"], ["fm_via", "Sit
 function trasmDef() {
   try { const t = localStorage.getItem("rde_trasm"); if (t) return t; } catch {}
   const P = getProfile(), w = String(P.nome || "").trim().split(/\s+/).filter(Boolean);
-  const cog = w.find((x) => /['’]/.test(x)) || w[w.length - 1] || "";
+  const cog = w.length > 1 ? w.slice(0, -1).join(" ") : (w[0] || "");   // nome scritto "Cognome Nome" (es. Piazza Enrico, De Santis Mario)
   return ["A.D.E.", cog.toUpperCase(), P.matricola].filter(Boolean).join(" ");
 }
 const fonoNum = (f) => { const m = String(f || "").trim().toUpperCase().match(/^(\d+)\s*\/?\s*([AF])$/); return m ? m[1] + "/" + m[2] : String(f || "").trim(); };
@@ -3659,7 +3684,9 @@ const browserDownloads = {
   /* targhe già inserite, proposte nel carro attrezzi */
   { const dl = document.createElement("datalist"); dl.id = "dl_targhe"; document.body.appendChild(dl);
     document.addEventListener("input", (e) => { if (e.target && e.target.closest && e.target.closest("#f_auto_privata")) { dl.innerHTML = ""; for (const v of veicoliDi(readForm().campi)) if (v.targa) dl.appendChild(new Option(v.targa, v.targa)); } }); }
-  document.addEventListener("change", (e) => { if (e.target && e.target.id === "f_tipo_evento") { mostraTutti = false; for (const k of INT_TIPO[e.target.value] || []) showInt(k, true); aggVisibili(); } });
+  { let tAgg; const agg = (e) => { if (e.target && e.target.closest && e.target.closest("#rows")) { clearTimeout(tAgg); tAgg = setTimeout(() => { document.querySelectorAll("#rows .row .rmx").forEach((x) => { const k = x.closest(".row").id.slice(4), f = FIELDS.find((y) => y.k === k); if (f) x.hidden = !!disp({ campi: readForm().campi }, f); }); }, 400); } };
+    document.addEventListener("input", agg); document.addEventListener("change", agg); }
+  document.addEventListener("change", (e) => { if (e.target && e.target.id === "f_tipo_evento") { mostraTutti = false; { const c0 = readForm().campi; for (const k of INTERVENTI) { const f = FIELDS.find((x) => x.k === k); if (f && !disp({ campi: c0 }, f)) showInt(k, false); } } for (const k of INT_TIPO[e.target.value] || []) showInt(k, true); aggVisibili(); } });
   /* barra Archivio/Nuova/Salva: su iPhone, dopo la tastiera, poteva restare a metà schermo */
   { const vv = window.visualViewport, bar = document.querySelector(".mbar");
     const fissa = () => { if (!bar || !vv) return; const tast = vv.height < window.innerHeight * 0.78; bar.classList.toggle("kb", tast && !!document.activeElement && document.activeElement.matches("input,textarea,select,[contenteditable]"));
