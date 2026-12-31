@@ -26,10 +26,19 @@ DAYS = 10  # giorni coperti dal calendario
 
 def open_zip(src):
     if re.match(r'https?://', src):
+        import time
         req = urllib.request.Request(src, headers={'User-Agent': 'InVettura/1.0 (GitHub Actions)'})
-        with urllib.request.urlopen(req, timeout=300) as r:
-            data = r.read()
-        return zipfile.ZipFile(io.BytesIO(data))
+        attese = [60, 180, 300, 600]  # il sito di Roma Mobilita' ogni tanto risponde 502/503/504
+        for n in range(len(attese) + 1):
+            try:
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    data = r.read()
+                return zipfile.ZipFile(io.BytesIO(data))
+            except Exception as e:
+                if n == len(attese):
+                    raise
+                print(f'Scaricamento non riuscito ({e}); riprovo tra {attese[n]} s', flush=True)
+                time.sleep(attese[n])
     return zipfile.ZipFile(src)
 
 
