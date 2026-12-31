@@ -614,6 +614,7 @@ html,body{touch-action:manipulation}
 
 .incbox{max-width:760px}
 .incbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.rgmdata{display:grid;gap:4px}.ragtr{margin:2px 0}
 .incsez{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
 .incsez>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;font-family:var(--display);font-weight:700;color:var(--label);font-size:15.5px}
 .incsez>summary::-webkit-details-marker{display:none}
@@ -653,7 +654,7 @@ html,body{touch-action:manipulation}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v65</span></small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v66</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
@@ -2055,50 +2056,53 @@ function testoRAG(rec) {
 }
 
 /* ---- PDF A.0256 compilato sul modello a righe ---- */
-async function makeRAG(rec) {
+const RAG_W = [...Array(18).fill(258), ...Array(25).fill(518)];
+function ragRighe(font, text, widths, SZ) {   // spezza il testo sulle righe del modulo, larghezza per riga
+  const lines = []; let wi = 0;
+  for (const para of pdfText(text).split(/\n/)) {
+    let line = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const w = widths[Math.min(wi, widths.length - 1)], t = line ? line + " " + word : word;
+      if (font.widthOfTextAtSize(t, SZ || 9) <= w) line = t; else { lines.push(line); wi++; line = word; }
+    }
+    lines.push(line); wi++;
+  }
+  return lines;
+}
+/* D: { data, ora, luogo, da, art, testo, ident, natoA, natoIl, condizione, residente, via, civico } */
+async function makeRAGdati(D, conFirma) {
   if (!(await loadPdfLib())) throw new Error("pdflib");
   const { PDFDocument, StandardFonts } = window.PDFLib;
   const bytes = Uint8Array.from(atob(TEMPLATE_RAG), (ch) => ch.charCodeAt(0));
   const pdf = await PDFDocument.load(bytes), form = pdf.getForm(), font = await pdf.embedFont(StandardFonts.Helvetica);
-  const c = rec.campi, R = c.rag || {}, P = getProfile(), SZ = 9;
-  const set = (name, v) => { try { const tf = form.getTextField(name), t = pdfText(v); tf.setText(t); const w = tf.acroField.getWidgets()[0]; const fw = w ? w.getRectangle().width - 4 : 9999; if (!t || font.widthOfTextAtSize(t, SZ) <= fw) tf.setFontSize(SZ); } catch {} };
-  const [y, m, d] = String(rec.data || todayISO()).split("-");
-  const wrap = (text, widths) => {   // spezza il testo sulle righe del modulo, larghezza per riga
-    const lines = []; const paras = pdfText(text).split(/\n/);
-    let wi = 0;
-    for (const para of paras) {
-      let line = "";
-      for (const word of para.split(/\s+/).filter(Boolean)) {
-        const w = widths[Math.min(wi, widths.length - 1)];
-        const t = line ? line + " " + word : word;
-        if (font.widthOfTextAtSize(t, SZ) <= w) line = t;
-        else { lines.push(line); wi++; line = word; }
-      }
-      lines.push(line); wi++;
-    }
-    return lines;
-  };
+  const P = getProfile(), SZ = 9;
+  const set = (name, v) => { try { const tf = form.getTextField(name), t = pdfText(v); tf.setText(t); const w = tf.acroField.getWidgets()[0]; const fw = w ? w.getRectangle().width - 4 : 9999; let s = SZ; while (t && s > 6 && font.widthOfTextAtSize(t, s) > fw) s -= 0.5; tf.setFontSize(s); } catch {} };
+  const [y, m, d] = String(D.data || todayISO()).split("-");
+  const wrap = (text, widths) => ragRighe(font, text, widths, SZ);
   set("Sottoscritto", P.nome); set("Qualifica", (P.qualifica || "").replace(/’/g, "'"));
   set("Sottoscritto_nato_a", P.natoA); set("Sottoscritto_nato_il", P.natoIl ? dataLettere(P.natoIl) : "");
-  set("Articolo_violato", R.art || ""); set("Anno", letterePiane(+y % 100 || 0)); set("Giorno", giornoLettere(d)); set("Mese", cap(MESI_IT[+m - 1] || ""));
-  set("Ore", R.ora || c.ora_evento || "");
-  const lu = wrap(R.luogo != null ? R.luogo : luogoPulito(c), [205, 236]);
-  set("Luogo_riga1", lu[0] || ""); set("Luogo_riga2", lu.slice(1).join(" "));
-  const da = wrap(R.da != null ? R.da : "ignoti", [224, 236]); set("Trasgressore_riga1", da[0] || ""); set("Trasgressore_riga2", da.slice(1).join(" "));
-  const W1 = 258, W2 = 518, N1 = 18, N2 = 25;
-  const lines = wrap(R.testo != null && R.testo.trim() ? R.testo : testoRAG(rec), [...Array(N1).fill(W1), ...Array(N2).fill(W2)]);
+  set("Articolo_violato", D.art || ""); set("Anno", letterePiane(+y % 100 || 0)); set("Giorno", giornoLettere(d)); set("Mese", cap(MESI_IT[+m - 1] || ""));
+  set("Ore", D.ora || "");
+  const lu = wrap(D.luogo || "", [205, 236]); set("Luogo_riga1", lu[0] || ""); set("Luogo_riga2", lu.slice(1).join(" "));
+  const da = wrap(D.da != null ? D.da : "ignoti", [224, 236]); set("Trasgressore_riga1", da[0] || ""); set("Trasgressore_riga2", da.slice(1).join(" "));
+  const id = wrap(D.ident || "", [184, 236]); set("Identificato_riga1", id[0] || ""); set("Identificato_riga2", id.slice(1).join(" "));
+  set("Trasgressore_nato_a", D.natoA || ""); set("Trasgressore_nato_il", D.natoIl ? itDate(D.natoIl) : ""); set("Condizione", D.condizione || "");
+  set("Residente_in", D.residente || ""); set("Via", D.via || ""); set("Numero_civico", D.civico || "");
+  const N1 = 18, N2 = 25, lines = wrap(D.testo || "", RAG_W);
   for (let i = 0; i < N1; i++) set("Rapporto_p1_riga" + String(i + 1).padStart(2, "0"), lines[i] || "");
   for (let i = 0; i < N2; i++) set("Rapporto_p2_riga" + String(i + 1).padStart(2, "0"), (i === N2 - 1 ? lines.slice(N1 + i).join(" ") : lines[N1 + i]) || "");
   form.updateFieldAppearances(font);
   /* firma del compilatore sulla riga (Firma) in fondo a pagina 2 */
   const F = firmaGet();
-  if (F && firmaOn()) { try {
+  if (F && conFirma) { try {
     const png = await pdf.embedPng(Uint8Array.from(atob(F.split(",")[1]), (ch) => ch.charCodeAt(0)));
     const bw = 175, bh = 52, k = Math.min(bw / png.width, bh / png.height), w = png.width * k, h = png.height * k;
     pdf.getPages()[1].drawImage(png, { x: 340 + (bw - w) / 2, y: 74, width: w, height: h });
   } catch (e) { console.error(e); } }
   return new Blob([await pdf.save()], { type: "application/pdf" });
 }
+const ragDaScheda = (rec) => { const c = rec.campi, R = c.rag || {}; return { ...R, data: rec.data, ora: R.ora || c.ora_evento || "", luogo: R.luogo != null ? R.luogo : luogoPulito(c), da: R.da != null ? R.da : "ignoti", testo: R.testo != null && R.testo.trim() ? R.testo : testoRAG(rec) }; };
+async function makeRAG(rec) { return makeRAGdati(ragDaScheda(rec), firmaOn()); }
 const ragName = (rec) => "R.A.G. " + itDate(rec.data).replace(/\//g, ".") + " " + [rec.campi.tipo_evento, rec.campi.linea, String(rec.campi.luogo_evento || "").replace(/\s*\(GPS[^)]*\)/, "").split(",")[0]].filter(Boolean).join(" ").replace(/[\\/:*?"<>|]+/g, "").slice(0, 80) + ".pdf";
 
 /* ---- schermata R.A.G. ---- */
@@ -2118,15 +2122,16 @@ function openRAG() {
     <div class="ragf"><label for="rg_luogo">In Roma</label><input id="rg_luogo" type="text" placeholder="via …, altezza …"></div>
     <div class="ragf"><label for="rg_da">Da</label><input id="rg_da" type="text"></div>
     <div class="ragf"><label for="rg_art">Trasgressione all’art.</label><input id="rg_art" type="text" placeholder="di solito vuoto"></div>
+    ${ragTrasgHTML("rg")}
     <div class="ragf col"><label for="rg_testo">Testo del rapporto <button type="button" class="now" id="rg_rigen">↻ Riscrivi dai dati della scheda</button></label><textarea id="rg_testo" rows="12"></textarea><span class="hint" id="rg_hint"></span></div>
     <div class="mbtns"><button type="button" class="btn" id="rg_close">Chiudi</button><button type="button" class="btn" id="rg_pdf">Esporta R.A.G.</button>${typeof sendRagToDrive === "function" ? '<button type="button" class="btn primary" id="rg_drive">Invia a Drive</button>' : ""}</div>
   </div>`;
   document.body.appendChild(bg);
   const $r = (s) => bg.querySelector(s);
-  $r("#rg_ora").value = R.ora; $r("#rg_luogo").value = R.luogo; $r("#rg_da").value = R.da; $r("#rg_art").value = R.art; $r("#rg_testo").value = R.testo;
+  $r("#rg_ora").value = R.ora; $r("#rg_luogo").value = R.luogo; $r("#rg_da").value = R.da; $r("#rg_art").value = R.art; $r("#rg_testo").value = R.testo; bg.querySelectorAll("[data-tr]").forEach((x) => (x.value = R[x.dataset.tr] || "")); $r("#rg_trn").textContent = ragTrasgN(R) ? ragTrasgN(R) + " dati" : "vuoto";
   const hint = () => { const n = $r("#rg_testo").value.length; $r("#rg_hint").textContent = n > 2600 ? "Testo lungo: potrebbe non entrare tutto nelle righe del modulo." : "Lo spazio del modulo è di circa 2.600 caratteri (" + n + " usati)."; };
   hint();
-  const keep = () => { ragState = { ora: $r("#rg_ora").value, luogo: $r("#rg_luogo").value.trim(), da: $r("#rg_da").value.trim(), art: $r("#rg_art").value.trim(), testo: $r("#rg_testo").value }; onEdit(); hint(); };
+  const keep = () => { ragState = { ora: $r("#rg_ora").value, luogo: $r("#rg_luogo").value.trim(), da: $r("#rg_da").value.trim(), art: $r("#rg_art").value.trim(), testo: $r("#rg_testo").value }; bg.querySelectorAll("[data-tr]").forEach((x) => (ragState[x.dataset.tr] = x.value.trim())); $r("#rg_trn").textContent = ragTrasgN(ragState) ? ragTrasgN(ragState) + " dati" : "vuoto"; onEdit(); hint(); };
   bg.querySelectorAll("input, textarea").forEach((el) => el.addEventListener("input", keep));
   $r("#rg_rigen").addEventListener("click", async () => {
     if ($r("#rg_testo").value.trim() && !(await ask("Riscrivere il testo?", "Il testo attuale del rapporto verrà sostituito con quello ricavato dalla scheda.", [["Annulla", false], ["Riscrivi", true, true]]))) return;
@@ -2151,6 +2156,7 @@ const modBozza = () => { try { return JSON.parse(localStorage.getItem(MOD_K) || 
 const modSalva = (k, v) => { try { const b = modBozza(); b[k] = v; localStorage.setItem(MOD_K, JSON.stringify(b)); } catch {} };
 const MODULI = [   // in ordine alfabetico
   { k: "cong", nome: "Domanda di congedo", cod: "A.0041", desc: "Ferie, donazione sangue o altro congedo con paga", apri: () => openCongedo() },
+  { k: "rag", nome: "Rapporto all’Autorità Giudiziaria", cod: "A.0256", desc: "R.A.G. da zero o dalla scheda aperta, modificabile", apri: () => openRAGModulo() },
   { k: "inc", nome: "Rapporto di evento/incidente", cod: "A.0015", desc: "Con i dati della scheda aperta e lo schizzo dei veicoli", apri: () => openIncidente() },
   { k: "m48", nome: "Richiesta/comunicazione del dipendente", cod: "A.0048", desc: "Modello 48: oggetto e testo libero", apri: () => openM48() }];
 const modTpl = (b64) => Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
@@ -2633,6 +2639,63 @@ async function makeIncidente(D, conFirma) {
   if (D.sk) { try { const png = await pdf.embedPng(Uint8Array.from(atob(D.sk.split(",")[1]), (ch) => ch.charCodeAt(0))); page.drawImage(png, { x: 382, y: 174, width: 143, height: 184 }); } catch (e) { console.error(e); } }
   if (conFirma) await modFirma(pdf, page, { x: 372, y: 62, w: 124, h: 21 });
   return new Blob([await pdf.save()], { type: "application/pdf" });
+}
+/* ---------- R.A.G. dalla scheda Moduli: da zero, dalla scheda aperta, modificabile ---------- */
+const RAG_TRASG = [["ident", "Identificato con", "es. carta d’identità n. …"], ["natoA", "Nato a", ""], ["natoIl", "Il", "", "date"], ["condizione", "Di condizione", "es. impiegato"], ["residente", "Residente in", "es. Roma"], ["via", "Via", ""], ["civico", "N°", ""]];
+const ragTrasgHTML = (pre) => `<details class="incsez ragtr"><summary><span>Trasgressore identificato</span><small class="incn" id="${pre}_trn"></small></summary><div class="incbody"><p class="hint">Di solito resta vuoto: scrivi «ignoti» in «Da» e lascia identificare le forze dell’ordine.</p><div class="incgrid">${RAG_TRASG.map(([k, l, ph, t]) => '<div class="incf' + (/ident|via|residente/.test(k) ? " incwide" : "") + '"><label for="' + pre + "_" + k + '">' + l + '</label><input id="' + pre + "_" + k + '" data-tr="' + k + '" type="' + (t || "text") + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : "") + "></div>").join("")}</div></div></details>`;
+const ragTrasgN = (D) => RAG_TRASG.filter(([k]) => D[k]).length;
+const ragApertura = () => "In data odierna in servizio di sorveglianza presso il settore " + (getProfile().settore || "Nord") + ", venivo inviato dalla centrale operativa ";
+async function ragContaRighe(t) { if (!modFont) await modContaRighe(""); return modFont ? ragRighe(modFont, t, RAG_W, 9).length : null; }
+function openRAGModulo() {
+  const scheda = !isBlank(readForm());
+  let D = { data: todayISO(), ora: "", luogo: "", da: "ignoti", art: "", testo: "", ...(modBozza().rag || {}) };
+  if (!D.testo.trim()) D.testo = ragApertura();
+  const bg = modDialog("Rapporto all’Autorità Giudiziaria", "A.0256", `
+    <div class="incbar"><button type="button" class="now" id="rgm_nuovo">✚ Nuovo da zero</button>${scheda ? '<button type="button" class="now" id="rgm_scheda">↻ Prendi dalla scheda aperta</button>' : '<span class="hint">Nessuna scheda aperta: compila a mano.</span>'}</div>
+    <div class="ragf"><label for="rgm_data">Data</label><div class="rgmdata"><input id="rgm_data" type="date"><span class="hint" id="rgm_lett"></span></div></div>
+    <div class="ragf"><label for="rgm_ora">Ore</label><input id="rgm_ora" type="time"></div>
+    <div class="ragf"><label for="rgm_luogo">In Roma</label><input id="rgm_luogo" type="text" placeholder="via …, altezza …"></div>
+    <div class="ragf"><label for="rgm_da">Da</label><input id="rgm_da" type="text" placeholder="ignoti"></div>
+    <div class="ragf"><label for="rgm_art">Trasgressione all’art.</label><input id="rgm_art" type="text" placeholder="di solito vuoto"></div>
+    ${ragTrasgHTML("rgm")}
+    <div class="ragf col"><label for="rgm_testo">Testo del rapporto</label><textarea id="rgm_testo" rows="13"></textarea><span class="hint" id="rgm_hint"></span></div>`);
+  const $m = (s) => bg.querySelector(s);
+  const fill = () => {
+    $m("#rgm_data").value = D.data || todayISO(); $m("#rgm_ora").value = D.ora || ""; $m("#rgm_luogo").value = D.luogo || ""; $m("#rgm_da").value = D.da != null ? D.da : "ignoti"; $m("#rgm_art").value = D.art || ""; $m("#rgm_testo").value = D.testo || "";
+    bg.querySelectorAll("[data-tr]").forEach((x) => (x.value = D[x.dataset.tr] || "")); vedi();
+  };
+  let tmr = 0;
+  const vedi = async () => {
+    $m("#rgm_lett").textContent = D.data ? dataLettere(D.data) : "";
+    const n = ragTrasgN(D); $m("#rgm_trn").textContent = n ? n + " dati" : "vuoto";
+    const r = await ragContaRighe(D.testo || ""); const h = $m("#rgm_hint"); if (r == null) return;
+    h.textContent = r > 43 ? "Troppo lungo: " + r + " righe su 43 (18 a pagina 1, 25 a pagina 2). Accorcia il testo." : "Righe del modulo usate: " + r + " su 43 (18 a pagina 1, 25 a pagina 2)."; h.classList.toggle("warn", r > 43);
+  };
+  const leggi = () => { D = { ...D, data: $m("#rgm_data").value || todayISO(), ora: $m("#rgm_ora").value, luogo: $m("#rgm_luogo").value.trim(), da: $m("#rgm_da").value.trim(), art: $m("#rgm_art").value.trim(), testo: $m("#rgm_testo").value };
+    bg.querySelectorAll("[data-tr]").forEach((x) => (D[x.dataset.tr] = x.value.trim())); modSalva("rag", D); };
+  bg.querySelectorAll("input, textarea").forEach((el) => el.addEventListener("input", () => { if (el.id === "md_firma") return; leggi(); clearTimeout(tmr); tmr = setTimeout(vedi, 250); }));
+  $m("#rgm_nuovo").addEventListener("click", async () => {
+    const pieno = (D.testo || "").trim() !== ragApertura().trim() || D.luogo || D.ora;
+    if (pieno && !(await ask("Nuovo rapporto da zero?", "Il rapporto che stai scrivendo verrà cancellato.", [["Annulla", false], ["Nuovo", true, true]]))) return;
+    D = { data: todayISO(), ora: "", luogo: "", da: "ignoti", art: "", testo: ragApertura() }; modSalva("rag", D); fill();
+    const t = $m("#rgm_testo"); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+  });
+  if ($m("#rgm_scheda")) $m("#rgm_scheda").addEventListener("click", async () => {
+    if ((D.testo || "").trim() !== ragApertura().trim() && !(await ask("Prendere dalla scheda aperta?", "Data, ora, luogo, «da» e testo vengono presi dal R.A.G. della scheda (o ricavati dai suoi dati). Il testo attuale verrà sostituito.", [["Annulla", false], ["Prendi", true, true]]))) return;
+    D = { ...D, ...ragDaScheda(readForm()) }; modSalva("rag", D); fill(); toast("Dati presi dalla scheda aperta.");
+  });
+  fill();
+  bg.querySelector('[data-act="chiudi"]').addEventListener("click", () => { leggi(); bg.remove(); });
+  bg.querySelectorAll('[data-act="pdf"],[data-act="drive"]').forEach((bt) => bt.addEventListener("click", async (e) => {
+    leggi();
+    if (!D.testo.trim() || D.testo.trim() === ragApertura().trim()) { toast("Scrivi il testo del rapporto."); $m("#rgm_testo").focus(); return; }
+    const b = e.currentTarget, lab = b.textContent; b.disabled = true; b.textContent = "Preparo…";
+    try {
+      const nome = modFile("R.A.G. " + itDate(D.data).replace(/\//g, ".") + " " + String(D.luogo || "").split(",")[0]) + ".pdf";
+      await modEsci(b, D.data, nome, await makeRAGdati(D, $m("#md_firma").checked));
+    } catch (err) { console.error(err); toast("Non riesco a creare il PDF del rapporto."); }
+    b.disabled = false; b.textContent = lab;
+  }));
 }
 function renderModuli() {
   const box = $("#modlist"); if (!box) return;
