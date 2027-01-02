@@ -24,22 +24,38 @@ GTFS_URL = 'https://romamobilita.it/sites/default/files/rome_static_gtfs.zip'
 DAYS = 10  # giorni coperti dal calendario
 
 
+# copie dello stesso GTFS, da provare se il sito di Roma Mobilita' rifiuta GitHub (403/477/504)
+GTFS_COPIE = ['https://files.mobilitydatabase.org/mdb-1294/latest.zip']
+UA_BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+
+
+def scarica(url, ua):
+    req = urllib.request.Request(url, headers={'User-Agent': ua, 'Accept': '*/*'})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        data = r.read()
+    z = zipfile.ZipFile(io.BytesIO(data))
+    if 'stops.txt' not in {n.split('/')[-1] for n in z.namelist()}:
+        raise ValueError('lo ZIP non contiene un GTFS')
+    return z
+
+
 def open_zip(src):
-    if re.match(r'https?://', src):
-        import time
-        req = urllib.request.Request(src, headers={'User-Agent': 'InVettura/1.0 (GitHub Actions)'})
-        attese = [60, 180, 300, 600]  # il sito di Roma Mobilita' ogni tanto risponde 502/503/504
-        for n in range(len(attese) + 1):
-            try:
-                with urllib.request.urlopen(req, timeout=300) as r:
-                    data = r.read()
-                return zipfile.ZipFile(io.BytesIO(data))
-            except Exception as e:
-                if n == len(attese):
-                    raise
-                print(f'Scaricamento non riuscito ({e}); riprovo tra {attese[n]} s', flush=True)
-                time.sleep(attese[n])
-    return zipfile.ZipFile(src)
+    if not re.match(r'https?://', src):
+        return zipfile.ZipFile(src)
+    import time
+    tentativi = [(src, 'InVettura/1.0 (GitHub Actions)', 0), (src, UA_BROWSER, 30)] + [(u, UA_BROWSER, 0) for u in GTFS_COPIE] + [(src, UA_BROWSER, 300)] + [(u, UA_BROWSER, 60) for u in GTFS_COPIE]
+    ultimo = None
+    for url, ua, attesa in tentativi:
+        if attesa:
+            time.sleep(attesa)
+        try:
+            z = scarica(url, ua)
+            print(f'GTFS scaricato da {url}', flush=True)
+            return z
+        except Exception as e:
+            ultimo = e
+            print(f'Scaricamento da {url} non riuscito ({e})', flush=True)
+    raise ultimo
 
 
 def rows(z, name):
