@@ -614,7 +614,10 @@ html,body{touch-action:manipulation}
 
 .incbox{max-width:760px}
 .incbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.rgmdata{display:grid;gap:4px}.ragtr{margin:2px 0}
+.rgmdata{display:grid;gap:4px}
+.infchips{display:flex;flex-wrap:wrap;gap:6px}.infchips .chip{min-height:38px}
+.infchips .chip[aria-pressed="true"],.yn3 button[aria-pressed="true"],.skbtn .btn[aria-pressed="true"]{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
+.incsez[hidden]{display:none}.ragtr{margin:2px 0}
 .incsez{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
 .incsez>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;font-family:var(--display);font-weight:700;color:var(--label);font-size:15.5px}
 .incsez>summary::-webkit-details-marker{display:none}
@@ -654,7 +657,7 @@ html,body{touch-action:manipulation}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v66</span></small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v67</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
@@ -2155,6 +2158,8 @@ const MOD_K = "rde_moduli_bozza";
 const modBozza = () => { try { return JSON.parse(localStorage.getItem(MOD_K) || "{}"); } catch { return {}; } };
 const modSalva = (k, v) => { try { const b = modBozza(); b[k] = v; localStorage.setItem(MOD_K, JSON.stringify(b)); } catch {} };
 const MODULI = [   // in ordine alfabetico
+  { k: "iti", nome: "Comunicazione infortunio in itinere", cod: "A.0414", desc: "Andando o tornando dal lavoro", apri: () => openInfortunio(INF_ITI, "iti") },
+  { k: "lav", nome: "Comunicazione infortunio sul lavoro", cod: "A.0413", desc: "Con le sezioni per il personale di esercizio", apri: () => openInfortunio(INF_LAV, "lav") },
   { k: "cong", nome: "Domanda di congedo", cod: "A.0041", desc: "Ferie, donazione sangue o altro congedo con paga", apri: () => openCongedo() },
   { k: "rag", nome: "Rapporto all’Autorità Giudiziaria", cod: "A.0256", desc: "R.A.G. da zero o dalla scheda aperta, modificabile", apri: () => openRAGModulo() },
   { k: "inc", nome: "Rapporto di evento/incidente", cod: "A.0015", desc: "Con i dati della scheda aperta e lo schizzo dei veicoli", apri: () => openIncidente() },
@@ -2208,7 +2213,7 @@ async function modEsci(btn, dataISO, nome, blob) {   // «Esporta PDF» o «Invi
   if (btn.dataset.act === "drive" && typeof window.sendModuloToDrive === "function") return window.sendModuloToDrive(nome, blob, dataISO);
   return offer(nome, blob);
 }
-function modDialog(titolo, cod, corpo) {
+function modDialog(titolo, cod, corpo, opz) {
   const P = getProfile(), F = firmaGet();
   const bg = document.createElement("div"); bg.className = "modal rag"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true");
   bg.innerHTML = `<div class="mbox ragbox"><h3>${esc(titolo)} <small>mod. ${cod}</small></h3>
@@ -2216,7 +2221,7 @@ function modDialog(titolo, cod, corpo) {
     ${P.nome ? "" : '<p class="warnline">Imposta prima nome e matricola con ⚙ Impostazioni.</p>'}
     ${corpo}
     <div class="ragf firmaf"><label>Firma</label><label class="chk modchk"><input type="checkbox" id="md_firma"${F ? " checked" : " disabled"}> ${F ? "Metti la mia firma" : "Nessuna firma salvata: aggiungila in ⚙ Impostazioni"}</label></div>
-    <div class="mbtns"><button type="button" class="btn" data-act="chiudi">Chiudi</button><button type="button" class="btn" data-act="pdf">Esporta PDF</button>${typeof window.sendModuloToDrive === "function" ? '<button type="button" class="btn primary" data-act="drive">Invia a Drive</button>' : ""}</div></div>`;
+    <div class="mbtns"><button type="button" class="btn" data-act="chiudi">Chiudi</button><button type="button" class="btn" data-act="pdf">Esporta PDF</button>${!(opz && opz.noDrive) && typeof window.sendModuloToDrive === "function" ? '<button type="button" class="btn primary" data-act="drive">Invia a Drive</button>' : ""}</div></div>`;
   document.body.appendChild(bg);
   bg.querySelector('[data-act="sett"]').addEventListener("click", () => { bg.remove(); openSettings(); });
   return bg;
@@ -2696,6 +2701,241 @@ function openRAGModulo() {
     } catch (err) { console.error(err); toast("Non riesco a creare il PDF del rapporto."); }
     b.disabled = false; b.textContent = lab;
   }));
+}
+/* ===================== Comunicazioni di infortunio (A.0413 sul lavoro, A.0414 in itinere) ===================== */
+/* i due modelli sono grandi: non stanno dentro l'app, si scaricano la prima volta e restano sul telefono */
+const MOD_FILE = { A0413: "A0413-infortunio-sul-lavoro.pdf", A0414: "A0414-infortunio-in-itinere.pdf" };
+async function modTplFile(cod) {
+  const nome = MOD_FILE[cod], urls = ["moduli/" + nome, "https://phil4fun.github.io/Raccolta-Dati-Evento/moduli/" + nome];
+  let cache = null; try { cache = await caches.open("rde-moduli"); } catch {}
+  if (cache) { const hit = await cache.match(nome); if (hit) return new Uint8Array(await hit.arrayBuffer()); }
+  for (const u of urls) {
+    try { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) continue; const b = await r.arrayBuffer(); if (cache) try { await cache.put(nome, new Response(b, { headers: { "Content-Type": "application/pdf" } })); } catch {} return new Uint8Array(b); } catch {}
+  }
+  throw new Error("modello " + cod + " non disponibile");
+}
+/* ---- maschera generica: la descrizione dei campi sta nelle tabelle INF_* più sotto ----
+   ["t", chiave, etichetta, campoPDF, {type, ph, wide, fmt}]   testo/data/ora
+   ["a", chiave, etichetta, [campi PDF delle righe], {ph, rows}]   testo lungo spezzato sulle righe
+   ["yn", chiave, etichetta, campoSI, campoNO]                Sì / No
+   ["one", chiave, etichetta, [[etichetta, campo], …]]        una sola scelta
+   ["many", chiave, etichetta, [[etichetta, campo], …]]       più scelte
+   ["h", testo]                                               sottotitolo                                   */
+const fmtIt = (iso) => (iso ? itDate(iso) : "");
+function infCampo(it) {
+  const [tp, k, l] = it;
+  if (tp === "h") return '<h4 class="incsub">' + esc(k) + "</h4>";
+  if (tp === "t") { const o = it[4] || {}; return '<div class="incf' + (o.wide ? " incwide" : "") + '"><label for="if_' + k + '">' + esc(l) + '</label><input id="if_' + k + '" data-k="' + k + '" type="' + (o.type || "text") + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : "") + (o.num ? ' inputmode="numeric"' : "") + (o.up ? ' class="up" autocapitalize="characters"' : "") + "></div>"; }
+  if (tp === "a") { const o = it[4] || {}; return '<div class="incf incwide"><label for="if_' + k + '">' + esc(l) + '</label><textarea id="if_' + k + '" data-k="' + k + '" rows="' + (o.rows || Math.min(8, it[3].length + 1)) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : "") + '></textarea><span class="hint" data-hint="' + k + '"></span></div>'; }
+  if (tp === "yn") return '<div class="incq incwide"><span>' + esc(l) + '</span><div class="yn3" data-k="' + k + '"><button type="button" data-v="si">Sì</button><button type="button" data-v="no">No</button></div></div>';
+  if (tp === "one" || tp === "many") return '<div class="incq incwide"><span>' + esc(l) + (tp === "many" ? ' <small class="hint">(anche più di una)</small>' : "") + '</span><div class="chips infchips" data-k="' + k + '" data-m="' + (tp === "many" ? 1 : 0) + '">' + it[3].map(([lab], i) => '<button type="button" class="chip" data-i="' + i + '">' + esc(lab) + "</button>").join("") + "</div></div>";
+  return "";
+}
+function infMaschera(M, D, salva) {
+  const bg = modDialog(M.titolo, M.cod, `<div class="incbar"><span class="hint">${esc(M.nota || "")}</span>${!isBlank(readForm()) ? '<button type="button" class="now" id="if_rip">↻ Prendi dalla scheda aperta</button>' : ""}</div>` +
+    M.sez.map((S, i) => `<details class="incsez" data-s="${i}"${i === 0 ? " open" : ""}${S.se ? ' data-se="1"' : ""}><summary><span>${esc(S.t)}</span><small class="incn"></small></summary><div class="incbody"><div class="incgrid">${S.f.map(infCampo).join("")}</div></div></details>`).join(""), { noDrive: true });
+  bg.querySelector(".mbox").classList.add("incbox");
+  const tutti = M.sez.flatMap((S) => S.f);
+  const fill = () => {
+    bg.querySelectorAll("[data-k]").forEach((x) => {
+      const k = x.dataset.k, v = D[k];
+      if (x.classList.contains("yn3")) x.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(v === b.dataset.v)));
+      else if (x.classList.contains("infchips")) { const sel = Array.isArray(v) ? v : v != null && v !== "" ? [v] : []; x.querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", String(sel.includes(+b.dataset.i)))); }
+      else x.value = v || "";
+    });
+    vedi(); righe();
+  };
+  const vedi = () => {
+    bg.querySelectorAll(".incsez").forEach((d) => {
+      const S = M.sez[+d.dataset.s];
+      if (S.se) d.hidden = !S.se(D);
+      let n = 0, tot = 0;
+      S.f.forEach((it) => { if (it[0] === "h") return; tot++; const v = D[it[1]]; if (Array.isArray(v) ? v.length : v) n++; });
+      d.querySelector(".incn").textContent = n + "/" + tot;
+    });
+  };
+  let tmr = 0;
+  const righe = async () => {
+    if (!modFont) await modContaRighe(""); if (!modFont) return;
+    tutti.filter((it) => it[0] === "a").forEach((it) => {
+      const h = bg.querySelector('[data-hint="' + it[1] + '"]'); if (!h) return;
+      const n = ragRighe(modFont, D[it[1]] || "", infLarghezze(M, it[3]), 9).filter((x, i, a) => x || i < a.length - 1).length, max = it[3].length;
+      h.textContent = D[it[1]] ? (n > max ? "Troppo lungo: " + n + " righe su " + max + "." : "Righe usate: " + n + " su " + max + ".") : "Sul modulo: " + max + " righe.";
+      h.classList.toggle("warn", n > max);
+    });
+  };
+  bg.querySelectorAll("input[data-k], textarea[data-k]").forEach((x) => x.addEventListener("input", () => { D[x.dataset.k] = x.classList.contains("up") ? x.value.toUpperCase() : x.value; if (M.calc) M.calc(D, x.dataset.k, bg); salva(D); vedi(); clearTimeout(tmr); tmr = setTimeout(righe, 250); }));
+  bg.querySelectorAll(".yn3[data-k]").forEach((g) => g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; D[g.dataset.k] = D[g.dataset.k] === b.dataset.v ? "" : b.dataset.v; g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(D[g.dataset.k] === x.dataset.v))); salva(D); vedi(); }));
+  bg.querySelectorAll(".infchips").forEach((g) => g.addEventListener("click", (e) => {
+    const b = e.target.closest(".chip"); if (!b) return; const i = +b.dataset.i, k = g.dataset.k;
+    if (g.dataset.m === "1") { const a = Array.isArray(D[k]) ? D[k] : []; D[k] = a.includes(i) ? a.filter((x) => x !== i) : [...a, i].sort((p, q) => p - q); }
+    else D[k] = D[k] === i ? "" : i;
+    const sel = Array.isArray(D[k]) ? D[k] : D[k] === "" || D[k] == null ? [] : [D[k]];
+    g.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(sel.includes(+x.dataset.i)))); salva(D); vedi();
+  }));
+  const rip = bg.querySelector("#if_rip");
+  if (rip) rip.addEventListener("click", async () => {
+    if (!(await ask("Prendere dalla scheda aperta?", "I dati dell’evento (conducente, data, ora, luogo, vettura…) vengono ripresi dalla scheda. Gli altri campi restano.", [["Annulla", false], ["Prendi", true, true]]))) return;
+    Object.entries(M.daScheda(readForm())).forEach(([k, v]) => { if (v !== "" && v != null) D[k] = v; }); salva(D); fill(); toast("Dati presi dalla scheda aperta.");
+  });
+  fill();
+  bg.querySelector('[data-act="chiudi"]').addEventListener("click", () => { salva(D); bg.remove(); });
+  bg.querySelectorAll('[data-act="pdf"]').forEach((bt) => bt.addEventListener("click", async (e) => {
+    salva(D);
+    if (!D.cognome && !D.nome) { toast("Scrivi almeno cognome e nome dell’infortunato."); bg.querySelector('.incsez[data-s="0"]').open = true; bg.querySelector("#if_cognome").focus(); return; }
+    const b = e.currentTarget, lab = b.textContent; b.disabled = true; b.textContent = "Preparo…";
+    try { await offer(modFile(M.file(D)) + ".pdf", await infPdf(M, D, bg.querySelector("#md_firma").checked)); }
+    catch (err) { console.error(err); toast(/non disponibile/.test(err.message) ? "Serve internet la prima volta, per scaricare il modello del modulo." : "Non riesco a creare il PDF del modulo."); }
+    b.disabled = false; b.textContent = lab;
+  }));
+  return bg;
+}
+const INF_W = {};   // larghezze delle righe, lette dal modello la prima volta
+const infLarghezze = (M, campi) => campi.map((c) => (INF_W[M.cod] && INF_W[M.cod][c]) || 440);
+async function infPdf(M, D, conFirma) {
+  if (!(await loadPdfLib())) throw new Error("pdflib");
+  const { PDFDocument, StandardFonts, PDFName, TextAlignment } = window.PDFLib;
+  const pdf = await PDFDocument.load(await modTplFile(M.cod)), form = pdf.getForm(), font = await pdf.embedFont(StandardFonts.Helvetica);
+  const W = (INF_W[M.cod] = INF_W[M.cod] || {});
+  form.getFields().forEach((f) => { try { const w = f.acroField.getWidgets()[0]; if (w) W[f.getName()] = w.getRectangle().width - 4; } catch {} });
+  const set = (name, v, sz) => { try { const tf = form.getTextField(name), t = pdfText(v == null ? "" : String(v)).replace(/\n/g, " "), fw = W[name] || 9999; tf.setText(t); if (fw < 120) tf.setAlignment(TextAlignment.Center); let s = sz || 9; while (t && s > 5.5 && font.widthOfTextAtSize(t, s) > fw) s -= 0.5; tf.setFontSize(s); } catch (e) { console.warn(name, e.message); } };
+  const chk = (name, on) => { try { const c = form.getCheckBox(name), v = on ? PDFName.of("Si") : PDFName.of("Off"); c.acroField.dict.set(PDFName.of("V"), v); c.acroField.getWidgets().forEach((x) => x.setAppearanceState(v)); } catch (e) { console.warn(name, e.message); } };
+  M.sez.flatMap((S) => S.f).forEach((it) => {
+    const [tp, k] = it, v = D[k];
+    if (tp === "t") { if (it[3]) set(it[3], (it[4] || {}).type === "date" ? fmtIt(v) : v); }
+    else if (tp === "a") { const r = ragRighe(font, v || "", it[3].map((c) => W[c] || 440), 9); it[3].forEach((c, i) => set(c, i === it[3].length - 1 ? r.slice(i).join(" ") : r[i] || "")); }
+    else if (tp === "yn") { chk(it[3], v === "si"); chk(it[4], v === "no"); }
+    else if (tp === "one") it[3].forEach(([, c], i) => { if (c) chk(c, v === i); });
+    else if (tp === "many") it[3].forEach(([, c], i) => chk(c, Array.isArray(v) && v.includes(i)));
+  });
+  const [y, m, d] = String(D.data || "").split("-");   // piè di pagina su ogni foglio
+  set("Piede_1", D.nome, 8); set("Piede_2", D.cognome, 8); set("Piede_3", d || "", 8); set("Piede_4", m || "", 8); set("Piede_5", (y || "").slice(2), 8);
+  if (M.extra) M.extra(set, chk, D);
+  form.updateFieldAppearances(font);
+  if (conFirma) for (const [p, box] of M.firme) await modFirma(pdf, pdf.getPages()[p], box);
+  return new Blob([await pdf.save()], { type: "application/pdf" });
+}
+const etaDa = (nascita, il) => { if (!nascita) return ""; const a = new Date(nascita), b = il ? new Date(il) : new Date(); let e = b.getFullYear() - a.getFullYear(); if (b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate())) e--; return e > 0 && e < 100 ? String(e) : ""; };
+const infDaScheda = (rec) => {
+  const c = rec.campi, oe = String(c.oe || "").trim().split(/\s+/).filter(Boolean);
+  return { cognome: oe.length > 1 ? oe.slice(0, -1).join(" ") : oe[0] || "", nome: oe.length > 1 ? oe[oe.length - 1] : "", matricola: c.matricola || "", data: rec.data || "", ora: c.ora_evento || "", luogo: luogoPulito(c) || "", impianto: c.deposito || "", vettura: c.vettura ? "vettura " + c.vettura + (c.linea ? " – linea " + c.linea : "") : "" };
+};
+const INF_ANAG = (p) => [
+  ["t", "cognome", "Cognome", p + "_Cognome"], ["t", "nome", "Nome", p + "_Nome"], ["t", "matricola", "Matricola", p + "_Matricola", { num: 1 }], ["t", "cf", "Codice fiscale", p + "_Codice_Fiscale", { up: 1 }], ["t", "tel", "Telefono", p + "_Telefono"],
+  ["t", "natoA", "Nato a", p + "_Nato_a"], ["t", "prov", "Prov.", p + "_Prov", { up: 1 }]];
+/* ---------- A.0413: infortunio sul lavoro ---------- */
+const INF_LAV = {
+  cod: "A0413", titolo: "Comunicazione infortunio sul lavoro", nota: "Da inviare entro le 10 del giorno lavorativo successivo. Infortunato e Quadro/Dirigente firmano a mano.",
+  file: (D) => "Infortunio sul lavoro " + fmtIt(D.data).replace(/\//g, ".") + " " + [D.cognome, D.nome].filter(Boolean).join(" "),
+  daScheda: (rec) => { const s = infDaScheda(rec); return { cognome: s.cognome, nome: s.nome, matricola: s.matricola, data: s.data, ora: s.ora, luogo: s.luogo, impianto: s.impianto, s5_vett: s.vettura }; },
+  calc: (D, k, bg) => { if (k === "nascita" || k === "data") { D.eta = etaDa(D.nascita, D.data); const x = bg.querySelector("#if_eta"); if (x) x.value = D.eta; } },
+  firme: [[2, { x: 88, y: 57, w: 220, h: 26 }], [3, { x: 960, y: 70, w: 188, h: 24 }]],
+  extra: (set, chk, D) => { set("P2_Il_Responsabile_Gerarchico_è_venuto_a_cono", fmtIt(D.saputo_il)); set("P2_L_infortunato_lascia_il_lavoro_per_abbando", fmtIt(D.abb_il)); set("P2_L_infortunato_lascia_il_lavoro_per_fine_tu", fmtIt(D.fine_il)); set("P2_Da_quale_data_il_dipendente_esegue_la_lavo", fmtIt(D.dal_il));
+    const G = ["R", "1°", "2°", "3°", "4°", "5°", "6°"][D.giorno]; set("P2_Turno_di_servizio", [D.turno, G ? "giorno lavorativo " + G : ""].filter(Boolean).join(" – "));
+    const P = getProfile(); set("P3_Nome_del_Responsabile_Gerarchico", P.nome); set("P3_matricola_4", P.matricola); set("P4_Data", fmtIt(D.oggi || todayISO())); },
+  sez: [
+    { t: "👤 Sez. 1 – Infortunato", f: [...INF_ANAG("P2"), ["t", "nascita", "Data di nascita", "P2_Data_di_Nascita", { type: "date" }], ["t", "eta", "Età (anni compiuti)", "P2_età_in_anni_compiuti", { num: 1 }],
+      ["t", "statoc", "Stato civile", "P2_Stato_civile"], ["t", "carico", "Persone a carico", "P2_persone_a_carico", { num: 1 }],
+      ["t", "res", "Residente a", "P2_Residente_a"], ["t", "via", "Via", "P2_Via", { wide: 1 }], ["t", "via2", "Via (segue)", "P2_Via_segue", { wide: 1, ph: "se non basta la riga sopra" }], ["t", "civ", "N°", "P2_N"], ["t", "cap", "CAP", "P2_c_a_p", { num: 1 }],
+      ["h", "Domicilio (solo se diverso)"], ["t", "dom", "Domiciliato a", "P2_Domiciliato_a_se_diverso_dala_residenza"], ["t", "dvia", "Via", "P2_Via_2"], ["t", "dciv", "N°", "P2_N_2"], ["t", "dcap", "CAP", "P2_c_a_p_2", { num: 1 }],
+      ["t", "asl", "A.S.L. di appartenenza", "P2_A_S_L_di_appartenenza", { wide: 1 }], ["t", "impianto", "Stabilimento/Impianto di appartenenza", "P2_Stabilimento_Impianto_di_appartenenza", { wide: 1 }],
+      ["t", "profilo", "Profilo professionale", "P2_Profilo_professionale", { ph: "es. Operatore di esercizio" }], ["t", "mansione", "Mansione", "P2_Mansione"]] },
+    { t: "🩹 Sez. 2 – Notizie sull’infortunio", f: [["t", "luogo", "Luogo dell’infortunio", "P2_Luogo_del_infortunio_Sito_Reparto_Via_N_ci", { wide: 1, ph: "sito, reparto, via e civico, linea…" }],
+      ["a", "punto", "Descrizione particolareggiata del punto esatto", ["P2_Descrizione_particolareggiata_del_punto_es", "P2_Descrizione_particolareggiata_del_punto_es_2", "P2_Descrizione_particolareggiata_del_punto_es_3"]],
+      ["t", "data", "Data", "P2_Data", { type: "date" }], ["t", "ora", "Ora", "P2_ora", { type: "time" }], ["t", "dopo", "Dopo quanto dall’inizio del lavoro", "P2_dopo_quanto_tempo_dal_inizio_del_lavoro_è_", { ph: "es. 2h30" }],
+      ["t", "turno", "Turno di servizio", "P2_Turno_di_servizio", { ph: "es. 12:30–19:00" }],
+      ["one", "giorno", "Giorno lavorativo dopo il riposo", [["R", ""], ["1°", ""], ["2°", ""], ["3°", ""], ["4°", ""], ["5°", ""], ["6°", ""]]],
+      ["h", "Il Responsabile gerarchico ne è venuto a conoscenza"], ["t", "saputo_il", "Il giorno", "", { type: "date" }], ["t", "saputo_ore", "Alle ore", "P2_ale_ore", { type: "time" }], ["t", "saputo_come", "Nel seguente modo", "P2_nel_seguente_modo", { wide: 1, ph: "es. chiamata della centrale operativa" }],
+      ["h", "L’infortunato lascia il lavoro"], ["t", "abb_il", "Per abbandono il", "", { type: "date" }], ["t", "abb_ore", "Alle ore", "P2_ale_ore_2", { type: "time" }], ["t", "fine_il", "Per fine turno il", "", { type: "date" }], ["t", "fine_ore", "Alle ore", "P2_ale_ore_3", { type: "time" }],
+      ["yn", "visita", "Si riserva visita medica?", "P2_si_riserva_visita_medica_SI", "P2_L_infortunato_lascia_il_lavoro_per_fine_tu_2"],
+      ["a", "lavorazione", "Lavorazione che stava eseguendo", ["P2_Il_lavoratore_al_momento_del_infortunio_st", "P2_Il_lavoratore_al_momento_del_infortunio_st_2"]],
+      ["yn", "utensili", "Stava usando utensili/attrezzature?", "P2_Stava_utilizzando_utensili_attrezzature_SI", "P2_Stava_utilizzando_utensili_attrezzature_NO"], ["t", "utensili_q", "Quali", "P2_quali", { wide: 1 }],
+      ["t", "dal_il", "Da quale data esegue quella lavorazione", "", { type: "date" }],
+      ["a", "lesioni", "Lesioni riportate", ["P2_Lesioni_riportate_dal_infortunato", "P2_Lesioni_riportate_dal_infortunato_segue"]],
+      ["yn", "dpi", "Era tenuto a usare DPI?", "P2_L_infortunato_era_tenuto_ad_usare_disposit", "P2_L_infortunato_era_tenuto_ad_usare_disposit_2"],
+      ["a", "dpi_q", "Quali dispositivi usava", ["P2_Quali_dispositivi_usava_al_momento_del_inf", "P2_Quali_dispositivi_usava_al_momento_del_inf_2"]],
+      ["yn", "medicato", "È stato medicato?", "P2_E_stato_medicato_SI", "P2_E_stato_medicato_NO"], ["t", "medicato_d", "Se sì, dove", "P2_se_SI_dove", { wide: 1 }],
+      ["yn", "ricoverato", "È stato ricoverato?", "P2_E_stato_ricoverato_SI", "P2_E_stato_ricoverato_NO"], ["t", "ricoverato_d", "Se sì, dove", "P2_se_SI_dove_2", { wide: 1 }],
+      ["yn", "visite", "È sottoposto a visite periodiche (igiene e sicurezza)?", "P2_Il_dipendente_è_sotoposto_a_visite_periodi", "P2_Il_dipendente_è_sotoposto_a_visite_periodi_2"]] },
+    { t: "🗣 Sez. 3 – Dichiarazioni", f: [
+      ["a", "dich_inf", "Dichiarazione dell’infortunato", ["P3_Dichiarazione_del_infortunato", "P3_Dichiarazione_del_infortunato_segue", "P3_Dichiarazione_del_infortunato_segue_2", "P3_Dichiarazione_del_infortunato_segue_3", "P3_Dichiarazione_del_infortunato_segue_4"]],
+      ["t", "dich_inf_m", "Matricola dell’infortunato", "P3_matricola", { num: 1 }],
+      ["a", "dich_ag", "Generalità e/o dichiarazioni di altri agenti", ["P3_Generalità_e_o_dichiarazioni_di_altri_agen", "P3_Generalità_e_o_dichiarazioni_di_altri_agen_2", "P3_Generalità_e_o_dichiarazioni_di_altri_agen_3", "P3_Generalità_e_o_dichiarazioni_di_altri_agen_4"]],
+      ["t", "dich_ag_n", "Nome e cognome", "P3_nome_e_cognome"], ["t", "dich_ag_m", "Matricola", "P3_matricola_2", { num: 1 }],
+      ["a", "dich_tes", "Dichiarazione dei testimoni", ["P3_Dichiarazione_dei_testimoni_presenti_al_fa", "P3_Dichiarazione_dei_testimoni_presenti_al_fa_2", "P3_Dichiarazione_dei_testimoni_presenti_al_fa_3", "P3_Dichiarazione_dei_testimoni_presenti_al_fa_4"]],
+      ["t", "dich_tes_n", "Nome e cognome", "P3_nome_e_cognome_2"], ["t", "dich_tes_m", "Matricola", "P3_matricola_3", { num: 1 }],
+      ["yn", "attendibile", "Il Responsabile giudica attendibile la dichiarazione?", "P3_Il_Responsabile_Gerarchico_giudica_attendi", "P3_Il_Responsabile_Gerarchico_giudica_attendi_2"]] },
+    { t: "🔎 Sez. 4 – Indagine del Responsabile gerarchico", f: [
+      ["a", "indagine", "Dinamica, fattori e cause, tua valutazione e provvedimenti (non ripetere la versione dell’infortunato)", ["P3_dell_accaduto_segue", "P3_dell_accaduto_segue_2", "P3_dell_accaduto_segue_3", "P3_dell_accaduto_segue_4", "P3_dell_accaduto_segue_5", "P3_dell_accaduto_segue_6", "P3_dell_accaduto_segue_7", "P3_dell_accaduto_segue_8", "P3_dell_accaduto_segue_9"], { rows: 9 }],
+      ["t", "allegati", "N° allegati", "P3_N_alegati", { num: 1 }]] },
+    { t: "🚌 Sez. 5 – Personale di esercizio", f: [
+      ["many", "s5a", "A) Attività svolta", [["Conduzione vetture interno stabilimento", "P4_Conduzione_veture_interno_stabilimento"], ["Conduzione vetture esterno stabilimento", "P4_Conduzione_vetture_esterno_stabilimento"], ["Sosta al capolinea", "P4_Sosta_al_capolinea"], ["Salita vettura", "P4_Salita_vetura"], ["Discesa vettura", "P4_vettura"], ["Transito pedonale aree interne stabilimento-impianto", "P4_Transito_pedonale_aree_interne_stabiliment"], ["Transito pedonale area di stazione", "P4_Transito_pedonale_area_di_stazione"], ["Controllo area parcheggio", "P4_Controlo_area_parcheggio"], ["Percorso Ufficio/Coordinamento/Autoparco", "P4_Percorso_Uficio_Coordinamento_Autoparco"], ["Conduzione treno", "P4_Conduzione_treno"], ["Manovra treno tronchino", "P4_Manovra_treno_tronchino"], ["Salita treno", "P4_Salita_treno"], ["Discesa treno", "P4_Discesa_Treno"], ["Cambio banco", "P4_banco"]]],
+      ["t", "s5a_alt", "Altre attività", "P4_Specificare_eventuali_altre_atività", { wide: 1 }],
+      ["many", "s5b", "B) Luogo", [["Vettura/Treno", "P4_Vetura_Treno"], ["Area capolinea", "P4_Area_capolinea"], ["Area parcheggio vettura", "P4_Area_parcheggio_vetura"], ["Area di transito interna autorizzata", "P4_Area_di_transito_interna_autorizzata"], ["Area di transito interna non autorizzata", "P4_autorizzata"], ["Sede tranviaria/stradale/ferroviaria", "P4_Sede_tranviaria_stradale_ferroviaria"], ["Box operatore di stazione", "P4_Box_operatore_di_stazione"], ["Tronchino", "P4_Tronchino"]]],
+      ["t", "s5b_alt", "Altri luoghi", "P4_Specificare_eventuali_altri_luoghi", { wide: 1 }],
+      ["many", "s5c", "C) Forma di accadimento", [["A contatto con", "P4_A_contato_con"], ["Colpito da", "P4_Colpito_da"], ["Contraccolpo", "P4_Contraccolpo"], ["Inciampo", "P4_Inciampo"], ["Piede in fallo", "P4_Piede_in_falo"], ["Movimento incoordinato", "P4_Movimento_incoordinato"], ["Scivolamento", "P4_Scivolamento"], ["Urto", "P4_A_contato_con_Urto"], ["Aggressione", "P4_Aggressione"], ["Schiacciamento", "P4_Schiacciamento"], ["Incidente stradale", "P4_Incidente_stradale"], ["Collisione treni", "P4_Colisione_treni"]]],
+      ["many", "s5d", "D) Agente", [["Parte strutturale vettura/treno", "P4_Parte_struturale_vettura_treno"], ["Corpo estraneo", "P4_Corpo_estraneo"], ["Agenti atmosferici", "P4_Agenti_atmosferici"], ["Condizione del terreno/manto stradale", "P4_Condizione_del_terreno_manto_stradale"], ["Persona", "P4_Persona"], ["Parte strutturale (cabina capolinea/impianto)", "P4_struturale_cabina_capolinea_impianto"], ["Veicolo", "P4_Veicolo"]]],
+      ["t", "s5d_alt", "Altri agenti", "P4_Specificare_eventuali_altri_agenti", { wide: 1 }],
+      ["t", "s5_vett", "E) Tipologia di vettura/treno (numero aziendale e modello)", "P4_E_Tipologia_di_vettura_Treno", { wide: 1 }],
+      ["h", "F) Solo per salita/discesa dalla vettura al capolinea"],
+      ["many", "s5f", "Momento", [["Inizio sosta", "P4_Inizio_sosta"], ["Fine sosta", "P4_Fine_sosta"], ["Durante la discesa", "P4_Durante_la_discesa"], ["Durante la salita", "P4_Durante_la_salita"], ["Entrata in cabina guida", "P4_Durante_l_entrata_in_cabina_guida"], ["Uscita dalla cabina guida", "P4_guida"], ["Muovendosi nel posto guida", "P4_Muovendosi_al_interno_del_posto_guida"], ["Cambio banco", "P4_Cambio_banco"]]],
+      ["one", "s5f_cap", "Il capolinea era", [["Presidiato", "P4_Il_capolinea_era_presidiato"], ["Non presidiato", "P4_non_presidiato"]]]] },
+    { t: "🔧 Sez. 6 – Manutenzione e amministrativi (solo se serve)", f: [
+      ["many", "s6a", "A) Attività svolta", [["Utensileria manuale", "P4_Lavorazione_con_uso_di_utensileria_manuale"], ["Attrezzature pneumatiche/elettriche", "P4_Lavorazione_con_uso_di_atrezzature_pneumat"], ["Macchine utensili", "P4_l_utilizzo_di_macchine_utensili"], ["Saldatrice", "P4_Lavorazioni_con_l_utilizzo_di_saldatrice"], ["Movimentazione manuale di un carico", "P4_Durante_la_movimentazione_manuale_di_un_ca"], ["Sostanze chimiche", "P4_sostanze_chimiche"], ["Aria compressa", "P4_Lavorazione_con_l_utilizzo_di_aria_compres"], ["Transito nell’area di lavorazione", "P4_Transito_nel_area_di_lavorazione"], ["Transito tra reparti", "P4_Transito_tra_reparti"], ["Transito in aree interne autorizzate", "P4_in_aree_interne_autorizzate"], ["Transito in aree interne non autorizzate", "P4_Transito_in_aree_interne_non_autorizzate"], ["Attrezzature di sollevamento", "P4_Lavorazioni_con_l_utilizzo_di_atrezzature_"], ["Carrelli elevatori", "P4_Lavorazioni_con_l_utilizzo_di_carreli_elev"], ["Lavorazioni in vettura", "P4_Lavorazioni_in_vetura"], ["Scale/trabattelli", "P4_Lavorazioni_con_l_utilizzo_di_scale_trabat"], ["Fossa da visita", "P4_fossa_da_visita"], ["Percorrenza di scale, spostamenti interni", "P4_Durante_la_percorrenza_di_scale_spostament"], ["Attività d’ufficio", "P4_Atività_d_ufficio"], ["Sopralluoghi", "P4_Sopraluoghi"], ["Ispezione imperiale", "P4_Ispezione_imperiale"], ["Controllo pantografi", "P4_Controlo_pantografi"], ["Controllo sottocassa", "P4_Controlo_sottocasa"], ["Allineamento motore riduttore", "P4_Verifica_alineamento_motore_ridutore"], ["Pattini frenanti", "P4_Controlo_e_sostituzione_patini_frenanti"], ["Traino vettura con argano", "P4_vettura_tramite_argano"], ["Carroponte e paranchi", "P4_Utilizzo_carroponte_e_paranchi"], ["Rabbocco sabbia", "P4_Rabbocco_sabbia"], ["Saldatura alluminotermica", "P4_Saldatura_aluminotermica"], ["Manovra deviatoi con asta", "P4_deviatoi_tramite_asta"]]],
+      ["t", "s6a_alt", "Altre attività", "P4_Specificare_eventuali_altre_atività_2", { wide: 1 }],
+      ["many", "s6b", "B) Luogo", [["Postazione in vettura/treno", "P4_Postazione_di_lavoro_in_vetura_Treno"], ["Postazione fuori vettura", "P4_Postazione_di_lavoro_fuori_vetura"], ["Aree esterne ai locali di manutenzione", "P4_manutenzione"], ["A bordo di veicolo aziendale", "P4_A_bordo_di_veicolo_aziendale"], ["Transito interno al reparto", "P4_Aree_di_transito_interne_al_reparto"], ["Transito esterno al reparto", "P4_Aree_di_transito_esterne_al_reparto"], ["Posizione sopraelevata", "P4_sopraelevata"], ["Ufficio", "P4_sopraelevata_Uficio"], ["Scale", "P4_sopraelevata_Scale"], ["Manutenzione presso il binario", "P4_sopraelevata_2"], ["Area deviatoi", "P4_Area_deviatoi"], ["Fosse di ispezione", "P4_ispezione"]]],
+      ["t", "s6b_bin", "Binario n°", "P4_Manutenzione_presso_il_binario_indicare_il"], ["t", "s6b_alt", "Altri luoghi", "P4_Specificare_eventuali_altri_luoghi_2", { wide: 1 }],
+      ["many", "s6c", "C) Forma di accadimento", [["A contatto con sostanze chimiche", "P4_A_contatto_con_sostanze_chimiche"], ["Colpito da", "P4_Colpito_da_2"], ["Contraccolpo", "P4_Contraccolpo_2"], ["Inciampo", "P4_Inciampo_2"], ["Piede in fallo", "P4_Piede_in_falo_2"], ["Movimento incoordinato", "P4_Movimento_incoordinato_2"], ["Scivolamento", "P4_Scivolamento_2"], ["Urto", "P4_Scivolamento_Urto"], ["Schiacciamento", "P4_Schiacciamento_2"], ["Sforzo", "P4_Scivolamento_Sforzo"], ["Incidente stradale", "P4_Incidente_stradale_2"], ["Ustioni", "P4_Ustioni"]]],
+      ["many", "s6d", "D) Agente", [["Parte strutturale vettura/treno", "P4_Parte_struturale_vetura_Treno"], ["Parti meccaniche", "P4_Parti_meccaniche"], ["Pedane", "P4_Parte_struturale_vetura_Treno_Pedane"], ["Condizioni del terreno", "P4_Condizioni_del_terreno"], ["Corpo estraneo", "P4_Corpo_estraneo_2"], ["Perdita dell’equilibrio", "P4_Perdita_del_equilibrio"], ["Eccessivo carico manuale", "P4_Eccessivo_carico_manuale"], ["Utensileria manuale", "P4_Utensileria_manuale"], ["Agente chimico", "P4_Agente_chimico"], ["Agente fisico", "P4_Agente_fisico"], ["Agenti atmosferici", "P4_Agenti_atmosferici_2"], ["Attrezzature", "P4_attrezzature"]]],
+      ["yn", "s6e", "E) La lavorazione era eseguita da più persone?", "P4_E_La_lavorazione_era_eseguita_da_più_perso", "P4_E_La_lavorazione_era_eseguita_da_più_perso_2"], ["t", "s6e_alt", "Altri agenti", "P4_Specificare_eventuali_altri_agenti_2", { wide: 1 }]] },
+    { t: "✍️ Firma del Responsabile gerarchico", f: [["t", "oggi", "Data", "", { type: "date" }]] }] };
+/* giorno lavorativo R…6°: nel modulo non ci sono caselle, lo scrivo nel turno */
+/* ---------- A.0414: infortunio in itinere ---------- */
+const INF_ITI = {
+  cod: "A0414", titolo: "Comunicazione infortunio in itinere", nota: "Infortunato e Quadro/Dirigente firmano a mano; tu firmi come Responsabile gerarchico/Preposto.",
+  file: (D) => "Infortunio in itinere " + fmtIt(D.data).replace(/\//g, ".") + " " + [D.cognome, D.nome].filter(Boolean).join(" "),
+  daScheda: (rec) => { const s = infDaScheda(rec); return { cognome: s.cognome, nome: s.nome, matricola: s.matricola, data: s.data, ora: s.ora, localita: s.luogo, impianto: s.impianto }; },
+  firme: [[1, { x: 336, y: 169, w: 165, h: 21 }]],
+  extra: (set, chk, D) => { const P = getProfile(); set("P2_Cognome_e_Nome", P.nome); set("P2_DATA", fmtIt(D.oggi || todayISO())); set("P2_Visto_del_Quadro_Dirigente_di_riferimento_", D.quadro || ""); },
+  sez: [
+    { t: "👤 Dati anagrafici dell’infortunato", f: [...INF_ANAG("P1"), ["t", "eta", "Età (anni compiuti)", "P1_età_in_anni_compiuti", { num: 1 }],
+      ["t", "statoc", "Stato civile", "P1_Stato_civile"], ["t", "carico", "Persone a carico", "P1_persone_a_carico", { num: 1 }],
+      ["t", "profilo", "Profilo professionale", "P1_Profilo_professionale", { ph: "es. Operatore di esercizio" }], ["t", "mansione", "Mansione", "P1_Mansione"],
+      ["t", "res", "Residente a", "P1_Residente_a"], ["t", "via", "Via", "P1_Via"], ["t", "civ", "N°", "P1_N"], ["t", "cap", "CAP", "P1_c_a_p", { num: 1 }],
+      ["h", "Domicilio (solo se diverso)"], ["t", "dom", "Domiciliato a", "P1_Domiciliato_a_solo_se_diverso_dala_residen"], ["t", "dvia", "Via", "P1_Via_2"], ["t", "dciv", "N°", "P1_N_2"], ["t", "dcap", "CAP", "P1_c_a_p_2", { num: 1 }],
+      ["t", "asl", "A.S.L. di appartenenza (del domicilio)", "P1_A_S_L_di_appartenenza_del_domicilio", { wide: 1 }], ["t", "impianto", "Stabilimento/Impianto di appartenenza", "P1_Stabilimento_Impianto_di_appartenenza", { wide: 1 }]] },
+    { t: "🕑 Turno e infortunio", f: [
+      ["yn", "turni", "L’orario di lavoro è a turni?", "P1_L_orario_di_lavoro_è_a_turni_SI", "P1_L_orario_di_lavoro_è_a_turni_NO"], ["one", "dn", "Turno", [["Diurno", "P1_L_orario_di_lavoro_è_a_turni_Diurno"], ["Notturno", "P1_Notturno"]]],
+      ["t", "orario", "Quel giorno il suo orario di servizio era", "P1_Il_giorno_del_infortunio_il_proprio_orario", { wide: 1, ph: "es. 12:30–19:00" }],
+      ["t", "posto", "Luogo in cui ha svolto (o doveva svolgere) l’attività", "P1_Luogo_esatto_in_cui_ha_svolto_o_doveva_svo", { wide: 1, ph: "es. deposito Grottarossa" }],
+      ["t", "data", "L’infortunio è avvenuto il giorno", "P1_L_infortunio_è_avvenuto_il_giorno", { type: "date" }], ["t", "ora", "Alle ore", "P1_ale_ore", { type: "time" }],
+      ["a", "localita", "In località", ["P1_in_località", "P1_in_località_segue"]],
+      ["one", "verso", "Al momento dell’incidente", [["Stava andando al lavoro", "P1_Al_momento_del_incidente_stava_andando_al_"], ["Stava tornando dal lavoro", "P1_stava_tornando_dal_lavoro"]]],
+      ["yn", "pubblico", "A bordo di mezzo pubblico?", "P1_a_bordo_di_mezzo_pubblico_SI", "P1_a_bordo_di_mezzo_pubblico_NO"], ["t", "pubblico_t", "Se sì, tipo di mezzo", "P1_se_si_specificare_il_tipo_di_mezzo", { wide: 1 }],
+      ["yn", "piedi", "Durante il tragitto a piedi?", "P1_durante_il_tragitto_a_piedi_SI", "P1_durante_il_tragitto_a_piedi_NO"],
+      ["t", "privato", "A bordo di automezzo privato", "P1_a_bordo_di_automezzo_privato", { ph: "es. auto, scooter" }], ["t", "condotto", "Condotto da", "P1_condotto_da"],
+      ["a", "desc", "Descrizione sintetica dell’incidente", ["P1_Descrizione_sintetica_del_incidente", "P1_Descrizione_sintetica_del_incidente_segue", "P1_Descrizione_sintetica_del_incidente_segue_2", "P1_Descrizione_sintetica_del_incidente_segue_3", "P1_Descrizione_sintetica_del_incidente_segue_4"]]] },
+    { t: "🚗 Controparte (se coinvolta)", f: [["t", "cp_cog", "Cognome", "P2_Cognome"], ["t", "cp_nom", "Nome", "P2_Nome"], ["t", "cp_nascita", "Data di nascita", "P2_Data_di_nascita", { type: "date" }], ["t", "cp_luogo", "Luogo", "P2_Luogo"], ["t", "cp_prov", "Prov.", "P2_Prov", { up: 1 }],
+      ["t", "cp_res", "Residente in", "P2_Residente_in"], ["t", "cp_via", "Via", "P2_Via"], ["t", "cp_civ", "N°", "P2_N"], ["t", "cp_cap", "CAP", "P2_c_a_p", { num: 1 }],
+      ["t", "cp_veic", "Marca, tipo e targa del veicolo", "P2_Marca_tipo_e_targa_del_veicolo", { wide: 1 }], ["t", "cp_ass", "Assicurazione", "P2_Assicurazione", { wide: 1 }], ["t", "cp_pol", "Polizza n°", "P2_Polizza_n", { up: 1 }], ["t", "cp_age", "Agenzia", "P2_Agenzia"],
+      ["yn", "ag", "È intervenuta l’Autorità Giudiziaria?", "P2_E_intervenuta_l_Autorità_Giudiziaria_SI", "P2_E_intervenuta_l_Autorità_Giudiziaria_NO"], ["t", "ag_q", "Se sì, quale", "P2_Se_SI_quale", { wide: 1 }]] },
+    { t: "🛵 Solo se ha usato un mezzo privato", se: (D) => !!String(D.privato || "").trim() || D.breve || D.km, f: [
+      ["yn", "breve", "È successo nel tragitto più breve casa/lavoro?", "P2_L_incidente_si_è_verificato_nel_tragitto_P_2", "P2_L_incidente_si_è_verificato_nel_tragitto_P"],
+      ["t", "km", "Distanza casa–lavoro (solo andata, km)", "P2_La_distanza_dal_abitazione_al_luogo_di_lav", { num: 1 }],
+      ["yn", "coperto", "Il percorso è coperto da mezzi pubblici?", "P2_Il_percorso_è_coperto_da_mezzi_di_trasport", "P2_Il_percorso_è_coperto_da_mezzi_di_trasport_2"], ["t", "coperto_q", "Se sì, quali (autobus, treno…)", "P2_In_caso_affermativo_specificare_quale_auto", { wide: 1 }],
+      ["yn", "compat", "Gli orari dei mezzi pubblici sono compatibili col turno?", "P2_Gli_orari_di_passaggio_del_mezzo_i_pubblic", "P2_Gli_orari_di_passaggio_del_mezzo_i_pubblic_2"],
+      ["a", "motivo", "Motivo del non utilizzo del mezzo pubblico", ["P2_Motivo_del_non_utilizzo_del_mezzo_pubblico", "P2_Motivo_del_non_utilizzo_del_mezzo_pubblico_2"]],
+      ["yn", "deviaz", "Ha fatto deviazioni durante il percorso?", "P2_Sono_state_effettuate_deviazioni_durante_i", "P2_Sono_state_effettuate_deviazioni_durante_i_2"],
+      ["a", "deviaz_m", "Se sì, motivi", ["P2_Se_si_indicare_i_motivi", "P2_Se_si_indicare_i_motivi_segue", "P2_Se_si_indicare_i_motivi_segue_2"]],
+      ["yn", "soste", "Ha fatto delle soste?", "P2_Sono_state_effettuate_dele_soste_SI", "P2_Sono_state_effettuate_dele_soste_NO"],
+      ["a", "soste_m", "Se sì, motivi", ["P2_Se_SI_indicare_i_motivi_segue", "P2_Se_SI_indicare_i_motivi_segue_2", "P2_Se_SI_indicare_i_motivi_segue_3", "P2_Se_SI_indicare_i_motivi_segue_4"]]] },
+    { t: "✍️ Firme", f: [["t", "oggi", "Data", "", { type: "date" }], ["t", "quadro", "Quadro/Dirigente (cognome e nome)", "", { wide: 1, ph: "firma poi a mano" }]] }] };
+function openInfortunio(M, chiave) {
+  const K = chiave + "_" + (!isBlank(readForm()) && current ? current : "libero");
+  let D = modBozza()[K];
+  if (!D) { D = { oggi: todayISO(), profilo: "Operatore di esercizio" }; if (!isBlank(readForm())) Object.assign(D, M.daScheda(readForm())); }
+  infMaschera(M, D, (x) => modSalva(K, x));
+  modTplFile(M.cod).catch(() => {});   // scarica il modello mentre compili
 }
 function renderModuli() {
   const box = $("#modlist"); if (!box) return;
