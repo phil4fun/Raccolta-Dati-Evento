@@ -652,12 +652,19 @@ html,body{touch-action:manipulation}
 .sksel{align-items:center}.sksel .hint{flex:1 1 100%;text-align:center}
 .skbtn .btn:disabled{opacity:.4}
 .skwrap{background-image:none!important}
+
+/* versione PC aziendale */
+.pconly{display:none!important}
+html.pc .pconly{display:inline-flex!important}
+html.pc #bDrive,html.pc #bDriveAll,html.pc #bDaDrive,html.pc #bSync,html.pc #invrow,html.pc #bClear,html.pc .gps{display:none!important}
+html.pc .pcnota{display:block}
+.pcnota{display:none;margin:8px 12px;padding:8px 12px;border-radius:10px;background:rgba(224,168,28,.18);font-size:13.5px;color:#4a3800}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v67</span></small></h1></div>
+    <div class="brand"><span class="tile"><img id="logo" alt="Atac Roma"></span><h1>Raccolta Dati Evento<small>Controllo di Esercizio · scheda evento · <span id="appVer" title="Versione dell’app">rde-v68</span></small></h1></div>
     <div class="hright"><button type="button" class="themeb" id="bTheme" aria-label="Cambia tema">◐</button><div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Collegamento all’archivio…</span></div></div>
   </header>
 
@@ -674,7 +681,7 @@ html,body{touch-action:manipulation}
       <div id="rows"></div>
       <div class="sheet-head">
         <div class="actions" id="exportActions">
-          <button type="button" class="btn" data-exp="pdf">Esporta PDF</button><button type="button" class="btn primary" id="bDrive">Invia a Drive</button><button type="button" class="btn" id="bRiep">Copia riepilogo</button>
+          <button type="button" class="btn" data-exp="pdf">Esporta PDF</button><button type="button" class="btn primary" id="bDrive">Invia a Drive</button><button type="button" class="btn" id="bRiep">Copia riepilogo</button><button type="button" class="btn pconly" id="bSalvaFile">💾 Salva su file</button>
         </div>
         <div class="actions">
           <span class="confirm" id="confirmDel">Eliminare questa scheda? <button type="button" class="btn" id="bDelYes">Sì, elimina</button><button type="button" class="btn" id="bDelNo">Annulla</button></span>
@@ -691,8 +698,9 @@ html,body{touch-action:manipulation}
       <h2>Archivio <span id="count" class="m" style="font-weight:400;color:var(--muted);font-size:14px"></span></h2>
       <input type="search" id="q" placeholder="Cerca per tipo, vettura, linea, matricola…" aria-label="Cerca nell’archivio">
     </div>
+    <p class="pcnota">Su questo PC le schede restano nel browser finché non le togli. A fine lavoro: «💾 Salva su file» le schede che servono, poi «🧹 Togli tutto da questo PC». Per riaprire un file: «Ripristina».</p>
     <ul class="list" id="list"></ul>
-    <div class="arch-foot"><button type="button" class="btn primary" id="bDriveAll">Invia tutte a Drive</button><button type="button" class="btn" id="bClear">Svuota archivio</button><span class="confirm" id="confirmClear"><span id="clearMsg"></span> <button type="button" class="btn" id="bClearYes">Sì, svuota</button><button type="button" class="btn" id="bClearNo">Annulla</button></span><span class="arch-tools"><button type="button" class="btn" id="bDaDrive">Correggi dal Drive</button><button type="button" class="btn" id="bBackup">Backup</button><button type="button" class="btn" id="bRestore">Ripristina</button><input type="file" id="fRestore" accept=".json,application/json" hidden></span></div>
+    <div class="arch-foot"><button type="button" class="btn primary" id="bDriveAll">Invia tutte a Drive</button><button type="button" class="btn" id="bClear">Svuota archivio</button><button type="button" class="btn pconly" id="bPcVia">🧹 Togli tutto da questo PC</button><span class="confirm" id="confirmClear"><span id="clearMsg"></span> <button type="button" class="btn" id="bClearYes">Sì, svuota</button><button type="button" class="btn" id="bClearNo">Annulla</button></span><span class="arch-tools"><button type="button" class="btn" id="bDaDrive">Correggi dal Drive</button><button type="button" class="btn" id="bBackup">Backup</button><button type="button" class="btn" id="bRestore">Ripristina</button><input type="file" id="fRestore" accept=".json,application/json" hidden></span></div>
   </aside>
 
   <p class="note">Le schede si salvano da sole mentre scrivi e restano su questo telefono, in questo browser, finché non le invii tu. Con «Invia a Drive» il PDF della scheda va nella cartella “Raccolta Dati Evento” del tuo Google Drive; «Svuota archivio» toglie dal telefono solo le schede già inviate e non più modificate. L’esportazione riproduce lo schema del modulo “Raccolta Dati Evento”.</p>
@@ -1441,6 +1449,7 @@ async function del() {
 /* ---------- exports ---------- */
 const loaded = {};
 function loadScript(src) {
+  if (window.RDE_LIBS && window.RDE_LIBS[src] && !loaded[src]) { try { (0, eval)(window.RDE_LIBS[src]); loaded[src] = Promise.resolve(); } catch (e) { loaded[src] = Promise.reject(e); } }
   if (!loaded[src]) loaded[src] = new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("load")); document.head.appendChild(s); });
   return loaded[src];
 }
@@ -2706,6 +2715,7 @@ function openRAGModulo() {
 /* i due modelli sono grandi: non stanno dentro l'app, si scaricano la prima volta e restano sul telefono */
 const MOD_FILE = { A0413: "A0413-infortunio-sul-lavoro.pdf", A0414: "A0414-infortunio-in-itinere.pdf" };
 async function modTplFile(cod) {
+  if (window.MOD_EMBED && window.MOD_EMBED[cod]) return b64ToBytes(window.MOD_EMBED[cod]);
   const nome = MOD_FILE[cod], urls = ["moduli/" + nome, "https://phil4fun.github.io/Raccolta-Dati-Evento/moduli/" + nome];
   let cache = null; try { cache = await caches.open("rde-moduli"); } catch {}
   if (cache) { const hit = await cache.match(nome); if (hit) return new Uint8Array(await hit.arrayBuffer()); }
@@ -3847,6 +3857,13 @@ async function emailFonogrammi() {
   const c = rec.campi;
   const subj = oggettoEmailFono(rec);
   let body = testoEmailFono(rec);
+  if (window.RDE_PC) {   // PC aziendale: Outlook sul web, nuovo messaggio già compilato (e testo copiato, per sicurezza)
+    try { await navigator.clipboard.writeText(body); } catch {}
+    window.open("https://outlook.office.com/mail/deeplink/compose?to=" + encodeURIComponent(FONO_MAIL) + "&subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body), "_blank", "noopener");
+    addTurno("no", "Scheda inviata ai fonogrammi", subj.replace(/^Evento /, ""));
+    toast("Si apre Outlook: controlla e premi Invia. Se il testo non c’è, incollalo (è già copiato). Poi scrivi qui il numero del fonogramma.");
+    return;
+  }
   if (body.length > 1800) body = body.slice(0, 1780) + "\n[…]";
   const href = "mailto:" + FONO_MAIL + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body);
   const a = document.createElement("a"); a.href = href; a.target = "_top"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
@@ -4131,11 +4148,20 @@ const browserDownloads = {
     offer("Backup_Raccolta_Dati_Evento_" + todayISO() + ".json", new Blob([JSON.stringify({ app: "raccolta-dati-evento", versione: 2, creato: new Date().toISOString(), eventi: all, deviazioni: LS.get(DEV_K, []), fonogrammi: LS.get(FON_K, []), fono_base: LS.get("rde_fono_base", {}) }, null, 1)], { type: "application/json" }));
   });
   $("#bRestore").addEventListener("click", () => $("#fRestore").click());
+  /* PC: una scheda (con i suoi moduli) in un file da tenere dove vuoi; si riapre con «Ripristina» */
+  { const bs = $("#bSalvaFile"); if (bs) bs.addEventListener("click", async () => {
+    const rec = readForm(); if (isBlank(rec)) { toast("La scheda è vuota."); return; }
+    if (dirty || !current) await save(false);
+    const id = current, r = db.all()[id], B = modBozza(), mod = {};
+    for (const [k, v] of Object.entries(B)) if (k.endsWith("_" + id)) mod[k] = v;
+    offer(fileBase(rec) + ".json", new Blob([JSON.stringify({ app: "raccolta-dati-evento", versione: 2, creato: new Date().toISOString(), eventi: { [id]: r }, moduli: mod }, null, 1)], { type: "application/json" }));
+  }); }
   $("#fRestore").addEventListener("change", async (e) => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     try {
       const j = JSON.parse(await f.text()); const inc = j && j.eventi;
       if (!inc || typeof inc !== "object") throw new Error("formato");
+      if (j.moduli && typeof j.moduli === "object") { try { const B = modBozza(); Object.assign(B, j.moduli); localStorage.setItem(MOD_K, JSON.stringify(B)); } catch {} }
       const all = db.all(); let nuovi = 0, agg = 0;
       for (const [id, d] of Object.entries(inc)) {
         if (!d || !d.campi) continue;
@@ -4414,6 +4440,11 @@ const browserDownloads = {
     if (inc && !(await ask("Schede incomplete", (inc === 1 ? "Una scheda ha" : inc + " schede hanno") + " dati mancanti (ora, luogo, vettura, linea o descrizione). Inviare lo stesso?", [["Annulla", false], ["Invia lo stesso", true, true]]))) return;
     sendToDrive(todo, $("#bDriveAll"));
   });
+  { const bp = $("#bPcVia"); if (bp) bp.addEventListener("click", async () => {
+    const n = Object.keys(db.all()).length;
+    if (!(await ask("Togliere tutto da questo PC?", "Vengono cancellate da questo browser " + n + (n === 1 ? " scheda" : " schede") + " e le bozze dei moduli. Salva prima su file quello che ti serve. Impostazioni e firma restano.", [["Annulla", false], ["Togli tutto", true, true]]))) return;
+    db.replaceAll({}); try { localStorage.removeItem(MOD_K); } catch {} dirty = false; current = null; newSheet(); toast("Fatto: su questo PC non restano schede né moduli.");
+  }); }
   $("#bClear").addEventListener("click", () => {
     const n = records.filter(onDrive).length, rest = records.length - n;
     $("#clearMsg").textContent = "Togliere dal telefono " + (n === 1 ? "la scheda già su Drive" : "le " + n + " schede già su Drive") + "?" + (rest ? " Le altre " + rest + " restano." : "");
